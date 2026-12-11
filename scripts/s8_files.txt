@@ -1,0 +1,39 @@
+# S8: the files of MacPlus_MiSTer (pin 47c7ecf138be071855b3a76a9279c7e80e89a0aa) that the Mac SE machine needs, relative to its rtl/. Vendored UNCHANGED to
+# cores/macse/rtl/src/ (same layout). The machine itself (rtl/se_machine.sv) is ours, derived from MacPlus.sv's wiring.
+# Not taken: sdram.v, pll*, cd_mix.v, dc_blocker_slow.v, floppy_loader.v, floppy_sd_writer.v, tg68k/, *.qip, releases/ (the Apple ROMs), MacPlus.sv, sys/.
+adb.sv
+addrController_top.v
+addrDecoder.v
+cd_audio.sv
+cd_vol_lut.vh
+cpu_wait.v
+dataController_top.sv
+dcd.v
+dcd_disk.v
+dcd_icon.vh
+dcd_link.v
+disk_pwm_duty.v
+floppy.v
+floppy_track_decoder.v
+floppy_track_encoder.v
+floppy_write_committer.v
+iwm.v
+mac_model.v
+ncr5380.sv
+ps2_kbd.sv
+ps2_mouse.v
+rtc.v
+scc.v
+scsi.v
+sdram_map.vh
+uart/rxuart.v
+uart/txuart.v
+via6522.vhd
+videoShifter.v
+videoTimer.v
+fx68k/LICENSE
+fx68k/fx68k.sv
+fx68k/fx68kAlu.sv
+fx68k/uaddrPla.sv
+fx68k/microrom.mem
+fx68k/nanorom.mem

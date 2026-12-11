@@ -1,0 +1,16 @@
+# The Macintosh SE as a LARGE core (PLAN.md S8): MacPlus_MiSTer's machine at model SE (fx68k 68000, addrController/dataController, VIA, SCC, IWM,
+# NCR5380 tied off, ADB, RTC, 512x342 1 bpp video) in the flat full-bitstream flow of cores/amiga1200/mono (host and core in ONE design, no
+# partition, started by the host as a .cfw). Same shape as the Atari ST port (OldMan2525/atarist-trx64u, cores/atarist/mono).
+# NOT read by the DFX stages: tools/core_toml.py lists, sources and the stages read this mono/core.toml for a large core (delivery = "cfw").
+id           = "macse"
+name         = "Macintosh SE"
+version      = "0.1.0"
+contract     = 2
+app          = "blueprint"     # the generic core application; the descriptor (coreapp/cores/macse.cc) is S10
+delivery     = "cfw"
+order        = 91              # unique (0.2.0 uses 0, 1, 2, 4, 5, 10, 20, 21, ...; the Atari ST port takes 90)
+experimental = true
+mono_env     = ["TRX_FEATURES=jtag", "TRX_DEFS=NO_C64VIDEO"]   # as the A1200 and the ST: no VIC path, no C64 text in hdmi_out; Ethernet stays
+sources      = ["cores/macse", ":(exclude)cores/macse/sim"]
+top          = "cores/macse/rtl/layer2_macse.v"
+roms         = ["MacSE.rom"]   # names only: the 256 KB SE ROM lives on the stick, never in the tree

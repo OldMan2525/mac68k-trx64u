@@ -1,0 +1,43 @@
+# ROMs, firmware and media: never committed
+*.rom
+*.ROM
+*.bin
+*.BIN
+*.hex
+*.dsk
+*.img
+*.hda
+*.vhd
+*.iso
+*.zip
+# sim output and builds
+*.ppm
+*.pbm
+*.png
+s*_out*/
+*.log
+obj_dir/
+build_*/
+s0_out/
+s0_work/
+s1_out/
+s2_work/
+s3_work/
+s5_work/
+s6_work/
+s7_work/
+s11_work/
+s11_out*/
+s9_out/
+# release-prep: build outputs and firmware
+*.bit
+*.dcp
+*.cor
+*.cfw
+*.rom
+*.ROM
+.Xil/
+*.jou
+*.vcd
+*.fst
+*.hex
