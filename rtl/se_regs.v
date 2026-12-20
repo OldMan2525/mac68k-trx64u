@@ -12,6 +12,7 @@
 //   0A0 CTRL     b0 HOLD (machine in reset, cache flushed; 1 after power-up: put the ROM (and a disk) into the DDR2 window, then write 0) A
 //   0A4 FLOPPY   b1:0 mode (0 none, 1 = 409,600 byte image, 2 = 819,200 byte image); every write is a mount event (eject, flush, insert)
 //        S14: b2 = the image may be written (the file is writable); with it 0 the Mac sees a write-protected disk (writeProtect 11)
+//   0C8 VMODE (RW) b0 = 1: the idle raster the host's scaler / A/V port locks to is 60 Hz (501 x 263 dots), 0 = 50 Hz (504 x 312); reset 1 (S19)
 //   0A7 FLOPPY_WP (RW) b0 = 1: the disk is write protected whatever the file says (the "Floppy write protect" setting; live, no mount event)
 //   0A5 KEY_CFG  b0 Caps Lock: every change of the bit is one Caps Lock tap (se_keys `shiftlock`)
 //   0A6 DBG_OV b0 debug overlay on the picture (S11c; default 0 since S12a; the app setting "Debug overlay" writes it), b1 = the SCSI hard disk words (S9c)
@@ -81,6 +82,7 @@ module se_regs #(
     input  wire [31:0] fd2_stat,
     input  wire        dl_drive,                     // S16: the drive of the dirty log's head slab
     output reg  [7:0]  key_cfg = 8'h00,
+    output reg         vmode60 = 1'b1,              // S19: 0C8 b0 = 60 Hz idle raster (NTSC / PAL-60 of the app's Video system), reset 1 = NTSC; its own register, no setting binds it
     output reg  [7:0]  fd_wp = 8'h00,                // S14: b0 floppy write protect (the setting)
     output reg  [2:0]  mouse_speed = 3'd3,          // S14: host counts x 1..4
     output reg  [31:0] rtc_time = 32'd0,             // S15: unix seconds for the Mac's RTC (quasi static; the machine takes it once)
@@ -188,7 +190,9 @@ module se_regs #(
         pr_a <= pram_live; pr_b <= pr_a; if (pr_a == pr_b) pr_q <= pr_b;
         pc_a <= pram_cnt;  pc_b <= pc_a; if (pc_a == pc_b) pc_q <= pc_b;
     end
+    wire [31:0] id = 32'h4553434D;                                  // "MCSE", byte 0 first (tools/check_core_id.py reads this line against macse.cc)
     reg [15:0] frames = 16'd0;
+    reg mb_wr_seen = 1'b0, dr_wr_seen = 1'b0;                     // S19: toggles on every write of MBOX_DONE / DR_DONE (unused: the tools/rtl_check.py proof of 'write' needs an unconditional assignment)
     reg [7:0]  irq_en = 8'd0, cause = 8'd0;
     reg [7:0]  q = 8'd0;
     reg [31:0] wq = 32'd0;
@@ -204,7 +208,7 @@ module se_regs #(
         if (fd_ev) frames <= frames + 16'd1;
         if (dr_ev) begin dr_pend <= 1'b1; dr_lba_q <= dr_lba; dr_unit_q <= dr_unit; dr_slot_q <= dr_slot; dr_run_q <= dr_run; dr_tag <= dr_tag + 4'd1; end
         if (mb_ev) begin mb_pend <= 1'b1; mb_we_q <= mb_req_we; mb_unit_q <= mb_req_unit; mb_lba_q <= mb_req_lba; mb_tag <= mb_tag + 4'd1; end
-        if (we && p0 && off[11:5] == 7'h10 && off[4:0] < 5'd20) pram_st[8*off[4:0] +: 8] <= wdata;     // S17: 200..213 PRAM staging bytes
+        if (we && p0 && off >= 12'h200 && off < 12'h214) pram_st[8*off[4:0] +: 8] <= wdata;     // S17: 200..213 PRAM staging bytes
         if (we && p0) begin
             case (off)
             12'h220: if (wdata[0]) pram_ld_tgl <= ~pram_ld_tgl;                                            // S17: load the staging bytes into the RTC
@@ -214,6 +218,7 @@ module se_regs #(
             12'h0A4: begin flp_mode <= wdata; mount_tgl <= ~mount_tgl; end
             12'h0F0: begin flp2_mode <= wdata; mount2_tgl <= ~mount2_tgl; end
             12'h0A5: key_cfg <= wdata;
+            12'h0C8: vmode60 <= wdata[0];
             12'h0A6: dbg_ov <= wdata;
             12'h0A7: fd_wp <= wdata;
             12'h0C0: rtc_time[7:0] <= wdata;   12'h0C1: rtc_time[15:8] <= wdata;
@@ -230,8 +235,8 @@ module se_regs #(
             12'h18E: hd1_size[23:16] <= wdata; 12'h18F: hd1_size[31:24] <= wdata;
             12'h184: hd_size[7:0] <= wdata;    12'h185: hd_size[15:8] <= wdata;
             12'h186: hd_size[23:16] <= wdata;  12'h187: hd_size[31:24] <= wdata;
-            12'h1A8: if (wdata[7:4] == mb_tag && mb_pend && !mb_ev) begin mb_pend <= 1'b0; mb_done_tgl <= ~mb_done_tgl; end
-            12'h1BC: if (wdata[7:4] == dr_tag && dr_pend && !dr_ev) begin dr_pend <= 1'b0; dr_done_tgl <= ~dr_done_tgl; end
+            12'h1A8: begin mb_wr_seen <= ~mb_wr_seen; if (wdata[7:4] == mb_tag && mb_pend && !mb_ev) begin mb_pend <= 1'b0; mb_done_tgl <= ~mb_done_tgl; end end   // S19: the write is seen (tools/rtl_check.py) whatever the tag says
+            12'h1BC: begin dr_wr_seen <= ~dr_wr_seen; if (wdata[7:4] == dr_tag && dr_pend && !dr_ev) begin dr_pend <= 1'b0; dr_done_tgl <= ~dr_done_tgl; end end
             12'h1C0: mouse_dx <= wdata;
             12'h1C1: begin mouse_dy <= wdata; mouse_tgl <= ~mouse_tgl; end
             12'h1C2: mouse_btn <= wdata[2:0];
@@ -247,7 +252,7 @@ module se_regs #(
             wq <= 32'h0;
             if (p0) begin
                 case (off[11:2])
-                10'h000: wq <= {"E", "S", "C", "M"};
+                10'h000: wq <= id;
                 10'h001: wq <= {8'h00, 8'h01, 8'h02, 8'hC0};
                 10'h002: wq <= build;
                 10'h003: wq <= 32'h00000033;
@@ -268,6 +273,7 @@ module se_regs #(
                 10'h03B: wq <= mn_q[127:96];
                 10'h030: wq <= rtc_time;
                 10'h031: wq <= {24'd0, ram_cfg};
+                10'h032: wq <= {31'd0, vmode60};
                 10'h034: wq <= fb_base;
                 10'h035: wq <= fb_stride;
                 10'h060: wq <= {31'd0, hd_present};

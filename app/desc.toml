@@ -1,0 +1,475 @@
+# The Macintosh SE's data description (the layout of cores/amiga1200/app/desc.toml and cores/cpm/app/desc.toml): the tables of its descriptor (cores/macse/app/lib/macse.cc), compiled by tools/descrec.py
+# into the description record of the .cor (record 6, layout in coreapp/src/descrec.h). The compiled-in descriptor of macse.cc is what runs; this record must say the same (tests: macse_descgen).
+# What the record cannot hold is code and stays in the core's C++: init, release, media_flush, the operations of register_ops (the ROM put with its checksum test, the floppy mounts that let the Mac see
+# the disk change, the SCSI write-behind drain, the PRAM file, the blank-disk writers, the poll) and the names of the state values. A register is written as "block.property" of gateware.toml
+# (cores/macse/rtl/trx/se_regs.v); the sector and window media take numbers (descrec resolves names in reg, reg_* and fb_* keys only). The DDR2 window (0x01000000) offsets are in macse_regs.h (ME_W_*).
+toml_a = "gateware.toml"
+
+[core]
+id = "MCSE"
+name = "Macintosh SE"
+title = "Macintosh SE"
+short_title = "SE"
+folder = "macse"                       # roms/macse: MacSE.rom
+store = "Macintosh SE Settings"
+min_contract = 1
+reset_ms = 20
+service_op = "macse.poll"
+service_period_ms = 5
+core_id = "macse"
+caps = ["floppy", "mouse"]
+
+# the 256 KB SE ROM (checksum B2E362A8; the FDHD ROM B306E171 is refused by the put: it needs the SWIM)
+[[rom]]
+role = "SE ROM"
+names = ["MacSE.rom", "mac_se.rom", "macse.rom", "MacSE.bin", "se.rom"]
+sizes = [262144]
+required = true
+put_op = "macse.put_rom"
+
+# 512 x 342 RGB565 at scale 2 on 1920 x 1080 (x0 448, y0 198); four buffers 0x80000 apart in the DDR2 window, 1024 bytes a row. T316 D2: the Picture list offers the rows of mono/host/hdmi_modes_amiga.vh (this
+# core's host copy is the Amiga 1200's: rows 3 and 4 are refused by its gateware, row 5 is 1280 x 1024 at 50 Hz)
+[video]
+w = 512
+h = 342
+scale = 2
+x0 = 448
+y0 = 198
+fb_base = "se_fb.fb_base.reset"
+fb_stride = "se_fb.fb_stride.reset"
+nbuf = 4
+bpp = 2
+reg_latest = "se_video.fb_latest"
+reg_seq = "se_video.frame_seq"
+reg_fb_base = "se_fb.fb_base"
+reg_fb_stride = "se_fb.fb_stride"
+picture_rows = [0, 1, 2, 5, 6, 7, 8, 9, 10, 11]
+
+[freeze]
+reg_status = "se_machine.status"
+mask = 0x04
+timeout_ms = 200
+
+# the USB mouse as counters (registers 1C0-1C2 feed the Mac's mouse quadrature, se_mouse.v)
+[mouse]
+kind = "counters"
+reg_dx = "se_mouse.mouse_dx"
+reg_dy = "se_mouse.mouse_dy"
+reg_btn = "se_mouse.mouse_btn"
+clamp = 4000
+step = 127
+interval_ms = 2
+
+# C= + RUN/STOP as the modifier (hk_amiga of hk_defaults.h)
+[hotkeys]
+mod = [61, 63]
+actions = [64, 40, 43, 17, 34, 41, 255]
+pc_keys = true
+
+# the floppy drives: two slots, the dirty log of the core (se_wlog) is the base's window-slot log; 160 slabs of 5120 bytes = 819,200; the slot's mount register ignores writes (the mode needs the image size,
+# macse.mount writes se_machine.flp_mode itself)
+[window_media]
+prefix = "DF"
+nslots = 2
+base = 0x500000
+stride = 0x100000
+max_image = 819200
+mount_reg = 0xA9
+mount_step = 0x10
+track_bytes = 5120
+ntracks = 160
+dlog_status = 0x1F0
+dlog_track = 0x1F1
+dlog_drive = 0x1F2
+dlog_pop = 0x1F3
+idle_flush_ms = 1000
+max_dirty_ms = 5000
+
+# the SCSI hard disks (ID 6 and ID 5), block by block through the sector mailbox; stage_off is the staging sector in the DDR2 window (0x01000000 + 0xA00000)
+[sector_media]
+prefix = "HD"
+nunits = 2
+mount_reg = 0x180
+mount_step = 8
+feat_reg = 0x00C
+feat_sectors = 0x20
+mbox_status = 0x1A0
+mbox_lba = 0x1A4
+mbox_done = 0x1A8
+stage_off = 0xA00000
+idle_sync_ms = 2000
+done_tag_mask = 0xF0
+
+# ---- settings (the order of the compiled table: the stored values keep their meaning; "Video system" is last)
+[[core_setting]]
+key = "Mouse Sensitivity"
+label = "Mouse sensitivity"
+group = "input"
+values = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"]
+default = 7
+base = 1
+apply = "mouse.sens"
+
+[[core_setting]]
+key = "Mouse Acceleration"
+label = "Mouse acceleration"
+group = "input"
+values = ["Off", "Adaptive"]
+apply = "mouse.accel"
+
+[[core_setting]]
+key = "Mouse Speed"
+label = "Mouse speed"
+group = "input"
+values = ["1x", "2x", "3x", "4x"]
+default = 2
+reg_bind = { reg = "se_mouse.mouse_speed", shift = 0, mask = 7, bytes = [1, 2, 3, 4] }
+
+[[core_setting]]
+key = "Floppy Write Protect"
+label = "Floppy write protect"
+group = "storage"
+values = ["Off", "On"]
+reg_bind = { reg = "se_machine.fd_wp", shift = 0, mask = 1, bytes = [0, 1] }
+
+[[core_setting]]
+key = "RAM Size (at next reset)"
+label = "RAM size"
+when = "reset"
+values = ["1 MB", "4 MB"]
+default = 1
+reg_bind = { reg = "se_clock.ram_cfg", shift = 0, mask = 1, bytes = [0, 1] }
+
+[[core_setting]]
+key = "Set Clock From C64U (at next reset)"
+label = "Set clock from C64U"
+when = "reset"
+values = ["Off", "On"]
+default = 1
+reg_bind = { reg = "se_clock.ram_cfg", shift = 1, mask = 1 }
+
+[[core_setting]]
+key = "Debug overlay"
+label = "Debug overlay"
+values = ["Off", "Floppy and memory", "SCSI hard disk", "SCSI hard disk 2"]
+reg_bind = { reg = "se_machine.dbg_ov", shift = 0, mask = 0xFF, bytes = [0, 1, 3, 7] }
+
+# The HDMI picture's 50 / 60 Hz family and the core's own 60 Hz raster bit (se_clock.vmode, not bound: rix-multicore-management notes/large-core-60hz-menu-recipe.md): the op calls picture_set_system only
+[[core_setting]]
+key = "Video system"
+label = "Video system"
+values = ["NTSC 60 Hz", "PAL 50 Hz", "PAL-60"]
+default = 0
+apply = "macse.set_video"
+
+# ---- tasks
+[[task]]
+label = "Reset"
+op = "machine.cold_reset"
+closes_menu = true
+
+[[task]]
+label = "Reload ROM, Reset"
+op = "machine.reload_roms"
+closes_menu = true
+
+[[task]]
+label = "Reset PRAM (zap)"
+op = "macse.pram_zap"
+closes_menu = true
+
+[[task]]
+label = "Eject floppy"
+op = "macse.eject"
+
+[[task]]
+label = "Eject floppy 2"
+op = "macse.eject2"
+
+[[task]]
+label = "Eject hard disk"
+op = "macse.hd_eject"
+bind = [ { arg = "unit", int = 0 } ]
+
+[[task]]
+label = "Eject hard disk 2"
+op = "macse.hd_eject"
+bind = [ { arg = "unit", int = 1 } ]
+
+[[task]]
+label = "Create blank floppy 800K"
+op = "macse.new_floppy"
+bind = [ { arg = "path", text = true } ]
+ask = "Name of the new floppy image"
+ask_state = "macse.suggest.dsk"
+pick_dir = true
+
+[[task]]
+label = "Create blank hard disk 20 MB"
+op = "macse.new_hd"
+bind = [ { arg = "path", text = true }, { arg = "mb", int = 20 } ]
+ask = "Name of the new hard disk image"
+ask_state = "macse.suggest.vhd"
+pick_dir = true
+
+[[task]]
+label = "Create blank hard disk 40 MB"
+op = "macse.new_hd"
+bind = [ { arg = "path", text = true }, { arg = "mb", int = 40 } ]
+ask = "Name of the new hard disk image"
+ask_state = "macse.suggest.vhd"
+pick_dir = true
+
+[[task]]
+label = "Create blank hard disk 80 MB"
+op = "macse.new_hd"
+bind = [ { arg = "path", text = true }, { arg = "mb", int = 80 } ]
+ask = "Name of the new hard disk image"
+ask_state = "macse.suggest.vhd"
+pick_dir = true
+
+[[task]]
+label = "Create blank hard disk 160 MB"
+op = "macse.new_hd"
+bind = [ { arg = "path", text = true }, { arg = "mb", int = 160 } ]
+ask = "Name of the new hard disk image"
+ask_state = "macse.suggest.vhd"
+pick_dir = true
+
+[[task]]
+label = "New 20 MB disk from template"
+op = "macse.new_hd_tpl"
+bind = [ { arg = "path", text = true }, { arg = "mb", int = 20 } ]
+ask = "Name of the new hard disk image"
+ask_state = "macse.suggest.tpl20"
+pick_dir = true
+
+[[task]]
+label = "New 40 MB disk from template"
+op = "macse.new_hd_tpl"
+bind = [ { arg = "path", text = true }, { arg = "mb", int = 40 } ]
+ask = "Name of the new hard disk image"
+ask_state = "macse.suggest.tpl40"
+pick_dir = true
+
+[[task]]
+label = "New 80 MB disk from template"
+op = "macse.new_hd_tpl"
+bind = [ { arg = "path", text = true }, { arg = "mb", int = 80 } ]
+ask = "Name of the new hard disk image"
+ask_state = "macse.suggest.tpl80"
+pick_dir = true
+
+# ---- media slots
+[[media]]
+name = "Floppy"
+state = "macse.df0.image"
+eject_op = "macse.eject"
+exts = ".dsk"
+mount = "Mount floppy"
+empty_tasks = "Create blank floppy 800K"
+
+[[media]]
+name = "Floppy 2"
+state = "macse.df1.image"
+eject_op = "macse.eject2"
+exts = ".dsk"
+mount = "Mount floppy 2"
+empty_tasks = "Create blank floppy 800K"
+
+[[media]]
+name = "Hard disk"
+state = "macse.hd.image"
+eject_op = "macse.hd_eject"
+eject_bind = [ { arg = "unit", int = 0 } ]
+exts = ".vhd"
+mount = "Mount hard disk and reset"
+empty_tasks = "Create blank hard disk 20 MB,Create blank hard disk 40 MB,Create blank hard disk 80 MB,Create blank hard disk 160 MB"
+
+[[media]]
+name = "Hard disk 2"
+state = "macse.hd2.image"
+eject_op = "macse.hd_eject"
+eject_bind = [ { arg = "unit", int = 1 } ]
+exts = ".vhd"
+mount = "Mount hard disk 2 and reset"
+empty_tasks = "Create blank hard disk 20 MB,Create blank hard disk 40 MB,Create blank hard disk 80 MB,Create blank hard disk 160 MB"
+
+# ---- file types: a floppy image goes into either drive, a hard disk image into either unit ("... and reset": the Mac scans the SCSI bus once, at start)
+[[filetype]]
+ext = ".dsk"
+  [[filetype.action]]
+  label = "Mount floppy"
+  op = "macse.mount"
+  bind = [ { arg = "path", file = true } ]
+  [[filetype.action]]
+  label = "Mount floppy and reset"
+  op = "macse.mount_reset"
+  bind = [ { arg = "path", file = true } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount floppy 2"
+  op = "macse.mount2"
+  bind = [ { arg = "path", file = true } ]
+  [[filetype.action]]
+  label = "Mount floppy 2 and reset"
+  op = "macse.mount2_reset"
+  bind = [ { arg = "path", file = true } ]
+  closes_menu = true
+
+[[filetype]]
+ext = ".vhd"
+  [[filetype.action]]
+  label = "Mount hard disk and reset"
+  op = "macse.hd_mount_reset"
+  bind = [ { arg = "path", file = true } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount hard disk 2 and reset"
+  op = "macse.hd2_mount_reset"
+  bind = [ { arg = "path", file = true } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount hard disk (no reset)"
+  op = "macse.hd_mount"
+  bind = [ { arg = "path", file = true } ]
+  [[filetype.action]]
+  label = "Mount hard disk 2 (no reset)"
+  op = "macse.hd2_mount"
+  bind = [ { arg = "path", file = true } ]
+  [[filetype.action]]
+  label = "Use as template for new disks"
+  op = "macse.hd_set_tpl"
+  bind = [ { arg = "path", file = true } ]
+
+[[filetype]]
+ext = ".img"
+  [[filetype.action]]
+  label = "Mount hard disk and reset"
+  op = "macse.hd_mount_reset"
+  bind = [ { arg = "path", file = true } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount hard disk 2 and reset"
+  op = "macse.hd2_mount_reset"
+  bind = [ { arg = "path", file = true } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount hard disk (no reset)"
+  op = "macse.hd_mount"
+  bind = [ { arg = "path", file = true } ]
+  [[filetype.action]]
+  label = "Mount hard disk 2 (no reset)"
+  op = "macse.hd2_mount"
+  bind = [ { arg = "path", file = true } ]
+  [[filetype.action]]
+  label = "Use as template for new disks"
+  op = "macse.hd_set_tpl"
+  bind = [ { arg = "path", file = true } ]
+
+[[filetype]]
+ext = ".hda"
+  [[filetype.action]]
+  label = "Mount hard disk and reset"
+  op = "macse.hd_mount_reset"
+  bind = [ { arg = "path", file = true } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount hard disk 2 and reset"
+  op = "macse.hd2_mount_reset"
+  bind = [ { arg = "path", file = true } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount hard disk (no reset)"
+  op = "macse.hd_mount"
+  bind = [ { arg = "path", file = true } ]
+  [[filetype.action]]
+  label = "Mount hard disk 2 (no reset)"
+  op = "macse.hd2_mount"
+  bind = [ { arg = "path", file = true } ]
+  [[filetype.action]]
+  label = "Use as template for new disks"
+  op = "macse.hd_set_tpl"
+  bind = [ { arg = "path", file = true } ]
+
+# ---- the bug report
+[[report_reg]]
+name = "CTRL (b0 hold)"
+reg = "se_machine.ctrl"
+bytes = 1
+
+[[report_reg]]
+name = "FLOPPY mode"
+reg = "se_machine.flp_mode"
+bytes = 1
+
+[[report_reg]]
+name = "STATUS (b2 paused, b3 disk, b4 motor)"
+reg = "se_machine.status"
+bytes = 1
+
+[[report_reg]]
+name = "DISK_N (words read from the disk, since mount)"
+reg = "se_mon.disk_n"
+bytes = 4
+
+[[report_reg]]
+name = "DISK_X (xor of them)"
+reg = "se_mon.disk_x"
+bytes = 2
+
+[[report_reg]]
+name = "DISK_SUM"
+reg = "se_mon.disk_sum"
+bytes = 4
+
+[[report_reg]]
+name = "FD_STAT (ejects, inserts)"
+reg = "se_mon.fd_stat"
+bytes = 4
+
+[[report_reg]]
+name = "FD2_STAT (drive 2 ejects, inserts)"
+reg = "se_floppy2.fd2_stat"
+bytes = 4
+
+[[report_reg]]
+name = "STATUS2 (drive 2: b0 disk, b1 motor)"
+reg = "se_floppy2.status2"
+bytes = 1
+
+[[report_reg]]
+name = "HD_STAT (SCSI writes, reads requested)"
+reg = "se_hdstat.hd_stat"
+bytes = 4
+
+[[report_reg]]
+name = "MBOX_STATUS (b0 pending, b1 write)"
+reg = "se_mbox.mbox_status"
+bytes = 1
+
+[[report_reg]]
+name = "MBOX_LBA"
+reg = "se_mbox.mbox_lba"
+bytes = 4
+
+[[report_reg]]
+name = "FB_LATEST"
+reg = "se_video.fb_latest"
+bytes = 1
+
+[[report_reg]]
+name = "FRAME_SEQ"
+reg = "se_video.frame_seq"
+bytes = 1
+
+[[report_reg]]
+name = "FB_OVERRUNS"
+reg = "se_video.fb_overruns"
+bytes = 2
+
+[[report_reg]]
+name = "BAD_LINES"
+reg = "se_video.bad_lines"
+bytes = 2
+

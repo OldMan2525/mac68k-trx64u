@@ -29,8 +29,8 @@ clone_pin() {  # url dir pin
 
 case "$stage" in
 fetch)
-  clone_pin https://github.com/danifunker/lbmactwo_MiSTer "$LBM" "$LBM_PIN"
-  clone_pin https://github.com/danifunker/MacIIvi_MiSTer "$IIVI" "$IIVI_PIN"
+  clone_pin git@github.com:danifunker/lbmactwo_MiSTer.git "$LBM" "$LBM_PIN"
+  clone_pin git@github.com:danifunker/MacIIvi_MiSTer.git "$IIVI" "$IIVI_PIN"
   test -f "$LBM/verilator/sim_main.cpp" || { echo "FATAL: lbmactwo verilator/sim_main.cpp missing"; exit 1; }
   test -f "$IIVI/rtl/tg68k/tg68k.v" || { echo "FATAL: MacIIvi rtl/tg68k/tg68k.v missing"; exit 1; }
   echo "S0 fetch: OK"

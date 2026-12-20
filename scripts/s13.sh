@@ -4,14 +4,14 @@
 # second, E clock, bus cycles with their wait states, stall.
 #   bash ~/mac-plan/scripts/s13.sh build          verilate in ~/mac-plan/s13_work (~1 min)
 #   bash ~/mac-plan/scripts/s13.sh run [frames]   default 450 (~7 min); log in ~/mac-plan/s13_out/sim.log
-# Needs ~/MacPlus (s2.sh fetch), ~/lbmactwo at the pin, ~/TRX64U-MultiCore/host/sim/mig_ui_model.v. Env MP / LBM / TRX / ROM override the paths;
+# Needs ~/MacPlus (s2.sh fetch), ~/lbmactwo at the pin, ~/trx-macse/host/sim/mig_ui_model.v. Env MP / LBM / TRX / ROM override the paths;
 # PS2_STUB=<file> replaces rtl/ps2_kbd.sv (local Verilator 5.020 only). Output ignored by git. Never commit ROMs.
 set -euo pipefail
 MP_PIN=47c7ecf138be071855b3a76a9279c7e80e89a0aa
 LBM_PIN=938df7bc91bf838133e4f8342248035954ada128
 MP=${MP:-$HOME/MacPlus}
 LBM=${LBM:-$HOME/lbmactwo}
-TRX=${TRX:-$HOME/TRX64U-MultiCore}
+TRX=${TRX:-$HOME/trx-macse}
 MIG=$TRX/host/sim/mig_ui_model.v
 PLAN=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$PLAN/s13_work

@@ -5,14 +5,14 @@
 #   bash ~/mac-plan/scripts/s3.sh build          verilate s3_top (machine on a gated clock + se_mem + DDR2 model) in ~/mac-plan/s3_work
 #   bash ~/mac-plan/scripts/s3.sh run [frames]   run headless (default 600); prints the S3 stall lines and compares every frame hash
 #                                                with S2's (~/mac-plan/s2_out/hashes_all.txt, frame 600 must be bdc15b4ddcdf677c)
-# Needs: ~/TRX64U-MultiCore/host/sim/mig_ui_model.v, ~/MacPlus (s2.sh fetch), ~/lbmactwo at the pin, s2.sh run done (reference
+# Needs: ~/trx-macse/host/sim/mig_ui_model.v, ~/MacPlus (s2.sh fetch), ~/lbmactwo at the pin, s2.sh run done (reference
 # hashes), OSS CAD Suite in ~/tools. Output in ~/mac-plan/s3_out (ignored by git). Never commit ROMs.
 set -euo pipefail
 MP_PIN=47c7ecf138be071855b3a76a9279c7e80e89a0aa
 LBM_PIN=938df7bc91bf838133e4f8342248035954ada128
 MP=$HOME/MacPlus
 LBM=$HOME/lbmactwo
-TRX=$HOME/TRX64U-MultiCore
+TRX=${TRX:-$HOME/trx-macse}
 MIG=$TRX/host/sim/mig_ui_model.v
 PLAN=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$PLAN/s3_work

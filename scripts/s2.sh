@@ -26,7 +26,7 @@ rom_info() {
 
 case "$stage" in
 fetch)
-  if [ ! -d "$MP/.git" ]; then git clone https://github.com/MiSTer-devel/MacPlus_MiSTer "$MP"; fi
+  if [ ! -d "$MP/.git" ]; then git clone git@github.com:MiSTer-devel/MacPlus_MiSTer.git "$MP"; fi
   git -C "$MP" fetch -q origin
   git -C "$MP" checkout -q -f "$MP_PIN" || { echo "FATAL: cannot check out $MP_PIN in $MP"; exit 1; }
   [ "$(git -C "$MP" rev-parse HEAD)" = "$MP_PIN" ] || { echo "FATAL: $MP HEAD is not $MP_PIN"; exit 1; }

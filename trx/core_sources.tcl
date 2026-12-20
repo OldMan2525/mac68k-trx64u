@@ -39,7 +39,7 @@ foreach f {adb.sv cd_audio.sv ncr5380.sv ps2_kbd.sv \
            dcd_link.v disk_pwm_duty.v uart/rxuart.v uart/txuart.v} { lappend se_v $se_src/$f }
 lappend se_v $se_trx/se_machine.sv
 set se_own [list]
-foreach f {macse_core se_regs se_mem se_ce se_pixw se_dbgov se_keys se_mouse se_audio se_fdd se_wlog se_dskgate se_hdd se_eport se_afifo_rr} { lappend se_own $se_trx/$f.v }
+foreach f {macse_core se_raster se_regs se_mem se_ce se_pixw se_dbgov se_keys se_mouse se_audio se_fdd se_wlog se_dskgate se_hdd se_eport se_afifo_rr} { lappend se_own $se_trx/$f.v }
 lappend se_v {*}$se_own
 if {$se_via_vhdl} { set se_vhdl [list $bdir/se_via6522.vhd] } else {
     set se_vhdl [list]

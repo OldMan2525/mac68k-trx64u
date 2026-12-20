@@ -34,7 +34,7 @@ core = """    // the machine, its memory, picture, sound, input and registers: m
         .c_wdf_wren(c_wdf_wren), .c_wdf_rdy(c_wdf_rdy), .c_rd_data(c_rd_data), .c_rd_valid(c_rd_valid),
         .e_addr(e_addr), .e_cmd(e_cmd), .e_en(e_en), .e_rdy(e_rdy), .e_wdf_data(e_wdf_data), .e_wdf_mask(e_wdf_mask),
         .e_wdf_wren(e_wdf_wren), .e_rd_valid(e_rd_valid),
-        .pix_color(pix_color), .pix_x(pix_x), .pix_y(pix_y), .audio_sample_en(audio_sample_en), .audio_l(audio_l), .audio_r(audio_r),
+        .pix_color(pix_color), .pix_x(pix_x), .pix_y(pix_y), .av_hs(av_hs), .av_vs(av_vs), .audio_sample_en(audio_sample_en), .audio_l(audio_l), .audio_r(audio_r),
         .cw_we(cw_we), .cw_re(cw_re), .cw_addr(cw_addr), .cw_wdata(cw_wdata), .cw_rdata(cw_rdata), .cw_ack(cw_ack),
         .cw_irq(cw_irq), .px_we(px_we), .px_re(px_re), .px_rdata(px_rdata), .px_ev_vsync(px_ev_vsync),
         .px_ev_flip(px_ev_flip), .build(usr_access), .ddr_cal(ddr_cal), .drv_led(a_drv_led));

@@ -1,6 +1,6 @@
-// S16 workspace/VM test of coreapp/macse_hdtpl.h with a working Mac hard disk image (never committed): test_hdtpl <template> <out> <new MB>
+// S16 workspace/VM test of app/lib/macse_hdtpl.h with a working Mac hard disk image (never committed): test_hdtpl <template> <out> <new MB>
 // Writes prefix blocks + zeros, then checks DDM / partition map of the output.
-#include "../coreapp/macse_hdtpl.h"
+#include "../app/lib/macse_hdtpl.h"
 #include <stdlib.h>
 int main(int argc, char **argv)
 {

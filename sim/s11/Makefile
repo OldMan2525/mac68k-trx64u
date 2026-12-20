@@ -18,7 +18,7 @@ else
 VDEF :=
 MDIR := obj_dir
 endif
-SRCS := $(RTLSRC) via6522_lbm.sv via6522_adapt.sv se_machine.sv se_mem.v se_ce.v se_pixw.v se_dbgov.v se_fdd.v se_wlog.v se_dskgate.v se_hdd.v se_eport.v se_afifo_rr.v se_keys.v se_mouse.v se_audio.v se_regs.v macse_core.v xil_models.v mig_ui_model.v $(if $(filter 1,$(REAL)),mig_arb.v) s11_top.sv
+SRCS := $(RTLSRC) via6522_lbm.sv via6522_adapt.sv se_machine.sv se_mem.v se_ce.v se_pixw.v se_dbgov.v se_fdd.v se_wlog.v se_dskgate.v se_hdd.v se_eport.v se_afifo_rr.v se_keys.v se_mouse.v se_audio.v se_regs.v se_raster.v macse_core.v xil_models.v mig_ui_model.v $(if $(filter 1,$(REAL)),mig_arb.v) s11_top.sv
 
 all: $(MDIR)/Vs11_top
 

@@ -1,0 +1,583 @@
+# TOML A of the Macintosh SE core (the layout of cores/cpm/app/gateware.toml): the gateware's registers as capabilities, written from what cores/macse/rtl/trx/se_regs.v decodes (the register block
+# of the SE; tools/rtl_check.py proves this file against the RTL, command in the app's VM_STEPS.md and api.md 6.14.19). The addresses are the host's: its decode hands 0x101A0000-0x101AFFFF to the
+# core's cw_* ports, the register offset of the core's own app is the address minus 0x101A0000. Page 6 (0x101A6000-0x101A6FFF) is forwarded to the host's pixel layer and stays outside this file.
+# The core has no drive of the C64 and no IEC bus. The DDR2 window (ROM, floppy slots, SCSI staging sector and write-behind ring, frame buffers) is memory, not registers: its offsets are in
+# cores/macse/app/lib/macse_regs.h (ME_W_*). desc.toml names a register of this file as "block.property" (tools/descrec.py, api.md 6.14.20).
+[io]
+iobase = 0x10000000
+u2p_io_base = 0x10100000
+
+[identity]
+id = "MCSE"
+block = "ident"
+
+# 000-00B: the ID "MCSE" (byte 0 first: se_regs.v answers {"E","S","C","M"}), caps 0xC0 (page 6, RGB565 pixel layer), caps2 0x02 (BUILD is there), the layer-2 contract (1), the build word
+[[block]]
+name = "ident"
+module = "se_regs"
+owner = "base"
+address = 0x101A0000
+size = 0xC
+  [[block.property]]
+  name = "id"
+  offset = 0x0
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "caps"
+  offset = 0x4
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "caps2"
+  offset = 0x5
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "contract"
+  offset = 0x6
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "build"
+  offset = 0x8
+  width = 32
+  dir = "r"
+
+# 00C FEATURES: b0 floppy, b1 audio KPIs, b4 the frame writer's registers, b5 the hard disk size is in 512 byte sectors (S9)
+[[block]]
+name = "se_features"
+module = "se_regs"
+owner = "core"
+address = 0x101A000C
+size = 0x1
+  [[block.property]]
+  name = "feat"
+  offset = 0x0
+  width = 8
+  dir = "r"
+    [[block.property.field]]
+    name = "floppy"
+    shift = 0
+    bits = 1
+    [[block.property.field]]
+    name = "audio_kpi"
+    shift = 1
+    bits = 1
+    [[block.property.field]]
+    name = "fb_writer"
+    shift = 4
+    bits = 1
+    [[block.property.field]]
+    name = "hd_sect"
+    shift = 5
+    bits = 1
+
+# 010 IRQ_EN, 014 IRQ_CAUSE (write 1 clears): b0 a frame is complete, b6 the host's video frame start, b7 page flip done
+[[block]]
+name = "se_irq"
+module = "se_regs"
+owner = "base"
+address = 0x101A0010
+size = 0x8
+  [[block.property]]
+  name = "irq_en"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "irq_cause"
+  offset = 0x4
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "frame"
+    shift = 0
+    bits = 1
+    [[block.property.field]]
+    name = "vsync"
+    shift = 6
+    bits = 1
+    [[block.property.field]]
+    name = "flip"
+    shift = 7
+    bits = 1
+
+# 020-027: the DDR2 calibration status words (read only)
+[[block]]
+name = "se_ddr"
+module = "se_regs"
+owner = "core"
+address = 0x101A0020
+size = 0x8
+  [[block.property]]
+  name = "ddr_cal_lo"
+  offset = 0x0
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "ddr_cal_hi"
+  offset = 0x4
+  width = 32
+  dir = "r"
+
+# 0A0 CTRL b0 HOLD (machine in reset, 1 after power-up: the app loads the ROM and a disk, then writes 0); 0A4 FLOPPY mode (every write is a mount event, S14 b2 = writable); 0A5 KEY_CFG b0 Caps Lock; 0A6 DBG_OV (S9c); 0A7 FLOPPY_WP; 0A8 STATUS; 0AA FRAMES
+[[block]]
+name = "se_machine"
+module = "se_regs"
+owner = "core"
+address = 0x101A00A0
+size = 0xC
+  [[block.property]]
+  name = "ctrl"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "hold"
+    shift = 0
+    bits = 1
+    [[block.property.state]]
+    name = "reset"
+    value = 0x00000001
+  [[block.property]]
+  name = "flp_mode"
+  offset = 0x4
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "mode"
+    shift = 0
+    bits = 2
+    [[block.property.field]]
+    name = "wren"
+    shift = 2
+    bits = 1
+  [[block.property]]
+  name = "key_cfg"
+  offset = 0x5
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "caps"
+    shift = 0
+    bits = 1
+  [[block.property]]
+  name = "dbg_ov"
+  offset = 0x6
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "fd_wp"
+  offset = 0x7
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "wp"
+    shift = 0
+    bits = 1
+  [[block.property]]
+  name = "status"
+  offset = 0x8
+  width = 8
+  dir = "r"
+    [[block.property.field]]
+    name = "hold"
+    shift = 0
+    bits = 1
+    [[block.property.field]]
+    name = "running"
+    shift = 1
+    bits = 1
+    [[block.property.field]]
+    name = "paused"
+    shift = 2
+    bits = 1
+    [[block.property.field]]
+    name = "disk_in"
+    shift = 3
+    bits = 1
+    [[block.property.field]]
+    name = "motor"
+    shift = 4
+    bits = 1
+  [[block.property]]
+  name = "frames"
+  offset = 0xA
+  width = 16
+  dir = "r"
+
+# 0AC FB_LATEST (b7 valid, b1:0 buffer), 0AF FRAME_SEQ, 0B0 FB_OVERRUNS, 0B2 BAD_LINES (the frame writer, se_pixw)
+[[block]]
+name = "se_video"
+module = "se_regs"
+owner = "core"
+address = 0x101A00AC
+size = 0x8
+  [[block.property]]
+  name = "fb_latest"
+  offset = 0x0
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "frame_seq"
+  offset = 0x3
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "fb_overruns"
+  offset = 0x4
+  width = 16
+  dir = "r"
+  [[block.property]]
+  name = "bad_lines"
+  offset = 0x6
+  width = 16
+  dir = "r"
+
+# 0B8 STAT_SEL / 0BC STAT_VAL: the bring-up statistics (a selected 32-bit value)
+[[block]]
+name = "se_stat"
+module = "se_regs"
+owner = "core"
+address = 0x101A00B8
+size = 0x8
+  [[block.property]]
+  name = "stat_sel"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "stat_val"
+  offset = 0x4
+  width = 32
+  dir = "r"
+
+# 0D0 FB_BASE, 0D4 FB_STRIDE: the frame buffers of the DDR2 window (reset: 0x01C00000, 4 buffers 0x80000 apart)
+[[block]]
+name = "se_fb"
+module = "se_regs"
+owner = "core"
+address = 0x101A00D0
+size = 0x8
+  [[block.property]]
+  name = "fb_base"
+  offset = 0x0
+  width = 32
+  dir = "rw"
+    [[block.property.state]]
+    name = "reset"
+    value = 0x01C00000
+  [[block.property]]
+  name = "fb_stride"
+  offset = 0x4
+  width = 32
+  dir = "rw"
+    [[block.property.state]]
+    name = "reset"
+    value = 0x00080000
+
+# 0C0 RTC_TIME (unix seconds, taken once at the first release after power-up); 0C4 RAM_CFG b0 4 MB (read while in reset), b1 set the clock from the C64U (app only); 0C8 VMODE b0 = the idle raster is 60 Hz (S19: its own register, no setting binds it; reset 1 = NTSC)
+[[block]]
+name = "se_clock"
+module = "se_regs"
+owner = "core"
+address = 0x101A00C0
+size = 0x9
+  [[block.property]]
+  name = "rtc_time"
+  offset = 0x0
+  width = 32
+  dir = "rw"
+  [[block.property]]
+  name = "ram_cfg"
+  offset = 0x4
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "ram_4mb"
+    shift = 0
+    bits = 1
+    [[block.property.field]]
+    name = "clock_on"
+    shift = 1
+    bits = 1
+  [[block.property]]
+  name = "vmode"
+  offset = 0x8
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "hz60"
+    shift = 0
+    bits = 1
+    [[block.property.state]]
+    name = "reset"
+    value = 0x00000001
+
+# 0E0-0EF the drive monitor (read only): the 16-bit words the machine read from the disk region since the last mount, their XOR and sum, and the floppy drive's eject / insert counters
+[[block]]
+name = "se_mon"
+module = "se_regs"
+owner = "core"
+address = 0x101A00E0
+size = 0x10
+  [[block.property]]
+  name = "disk_n"
+  offset = 0x0
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "disk_x"
+  offset = 0x4
+  width = 16
+  dir = "r"
+  [[block.property]]
+  name = "disk_sum"
+  offset = 0x8
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "fd_stat"
+  offset = 0xC
+  width = 32
+  dir = "r"
+
+# 0F0 FLOPPY2 mode of the external drive (as FLOPPY, every write a mount event); 0F1 STATUS2 b0 disk in, b1 motor; 0F4 FD2_STAT {ejects, inserts}
+[[block]]
+name = "se_floppy2"
+module = "se_regs"
+owner = "core"
+address = 0x101A00F0
+size = 0x8
+  [[block.property]]
+  name = "flp2_mode"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "mode"
+    shift = 0
+    bits = 2
+    [[block.property.field]]
+    name = "wren"
+    shift = 2
+    bits = 1
+  [[block.property]]
+  name = "status2"
+  offset = 0x1
+  width = 8
+  dir = "r"
+    [[block.property.field]]
+    name = "disk_in"
+    shift = 0
+    bits = 1
+    [[block.property.field]]
+    name = "motor"
+    shift = 1
+    bits = 1
+  [[block.property]]
+  name = "fd2_stat"
+  offset = 0x4
+  width = 32
+  dir = "r"
+
+# 180 / 188: SCSI hard disk 0 (ID 6) and 1 (ID 5), the sector-media engine's mount registers: b0 image present (every write is a mount event), the size in 512 byte sectors at +4
+[[block]]
+name = "se_hd"
+module = "se_regs"
+owner = "core"
+address = 0x101A0180
+size = 0x10
+  [[block.property]]
+  name = "hd_mount"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  count = 2
+  stride = 0x8
+  [[block.property]]
+  name = "hd_size"
+  offset = 0x4
+  width = 32
+  dir = "rw"
+  count = 2
+  stride = 0x8
+
+# 1A0 MBOX_STATUS (b0 pending, b1 write, b2 unit, b7:4 tag), 1A4 LBA, 1A8 DONE (the tag in b7:4)
+[[block]]
+name = "se_mbox"
+module = "se_regs"
+owner = "core"
+address = 0x101A01A0
+size = 0xC
+  [[block.property]]
+  name = "mbox_status"
+  offset = 0x0
+  width = 8
+  dir = "r"
+    [[block.property.field]]
+    name = "pending"
+    shift = 0
+    bits = 1
+    [[block.property.field]]
+    name = "write"
+    shift = 1
+    bits = 1
+    [[block.property.field]]
+    name = "unit"
+    shift = 2
+    bits = 1
+  [[block.property]]
+  name = "mbox_lba"
+  offset = 0x4
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "mbox_done"
+  offset = 0x8
+  width = 8
+  dir = "w"
+
+# 1B0 DR_STATUS (S9e: b0 a drain batch waits, b1 its unit, b7:4 its tag), 1B4 first LBA, 1B8 first ring slot, 1B9 sectors in the run, 1BC DR_DONE {tag, 0}
+[[block]]
+name = "se_drain"
+module = "se_regs"
+owner = "core"
+address = 0x101A01B0
+size = 0x10
+  [[block.property]]
+  name = "dr_status"
+  offset = 0x0
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "dr_lba"
+  offset = 0x4
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "dr_slot"
+  offset = 0x8
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "dr_run"
+  offset = 0x9
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "dr_done"
+  offset = 0xC
+  width = 8
+  dir = "w"
+
+# 1C0 MOUSE_DX (signed counts, written first), 1C1 MOUSE_DY (this write sends the pair), 1C2 buttons, 1C4 MOUSE_SPEED b2:0 x1..x4 (S14)
+[[block]]
+name = "se_mouse"
+module = "se_regs"
+owner = "core"
+address = 0x101A01C0
+size = 0x5
+  [[block.property]]
+  name = "mouse_dx"
+  offset = 0x0
+  width = 8
+  dir = "w"
+  [[block.property]]
+  name = "mouse_dy"
+  offset = 0x1
+  width = 8
+  dir = "w"
+  [[block.property]]
+  name = "mouse_btn"
+  offset = 0x2
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "mouse_speed"
+  offset = 0x4
+  width = 8
+  dir = "rw"
+    [[block.property.state]]
+    name = "reset"
+    value = 0x00000003
+
+# 1D4 HD_STAT {writes, reads} requested since power-up; 1D8 HD_RING {max, count} of the write-behind ring (S9d)
+[[block]]
+name = "se_hdstat"
+module = "se_regs"
+owner = "core"
+address = 0x101A01D4
+size = 0x8
+  [[block.property]]
+  name = "hd_stat"
+  offset = 0x0
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "hd_ring"
+  offset = 0x4
+  width = 32
+  dir = "r"
+
+# 1F0 the floppy's dirty log (the base's window-slot log, S14): R b0 not empty, b1 overflow (W b1 clears); 1F1 head slab; 1F2 its drive; 1F3 W pop
+[[block]]
+name = "se_dlog"
+module = "se_regs"
+owner = "core"
+address = 0x101A01F0
+size = 0x4
+  [[block.property]]
+  name = "dlog_status"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "nonempty"
+    shift = 0
+    bits = 1
+    [[block.property.field]]
+    name = "overflow"
+    shift = 1
+    bits = 1
+  [[block.property]]
+  name = "dlog_track"
+  offset = 0x1
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "dlog_drive"
+  offset = 0x2
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "dlog_pop"
+  offset = 0x3
+  width = 8
+  dir = "w"
+
+# 200-213 the Mac's PRAM (S17: the 20 bytes of the RTC): read the live bytes, write the staging bytes; 220 W b0 = load the staging bytes into the RTC; 224 R the count of the Mac's PRAM writes
+[[block]]
+name = "se_pram"
+module = "se_regs"
+owner = "core"
+address = 0x101A0200
+size = 0x25
+  [[block.property]]
+  name = "pram"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  count = 20
+  stride = 0x1
+  [[block.property]]
+  name = "pram_load"
+  offset = 0x20
+  width = 8
+  dir = "w"
+  [[block.property]]
+  name = "pram_cnt"
+  offset = 0x24
+  width = 8
+  dir = "r"

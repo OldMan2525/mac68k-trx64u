@@ -9,8 +9,8 @@ model SE, and this repo holds the TRX64U glue. See [CREDITS.md](CREDITS.md).
 
 ## Status
 
-**Experimental, but in daily use.** Core id `macse`. It is built against TRX64U-MultiCore 0.2.0 (v0.2.0-133) and also
-runs under host app 0.3.0. Tested on a C64 Ultimate with System 6.0.5 to 6.0.8.
+**Experimental, but in daily use.** Core id `macse`. Release v0.3.5 is built on and for the TRX64U-MultiCore **0.3.5** host
+(v0.2.1 was built on 0.2.0 and also ran under host app 0.3.0). Tested on a C64 Ultimate with System 6.0.5 to 6.0.8.
 
 What works:
 - **Basics:** chime, boot to the Finder, full 68000 speed (7.8336 MHz), and 1 MB or 4 MB of RAM.
@@ -19,6 +19,8 @@ What works:
 - **Hard disks:** two SCSI disks (IDs 6 and 5) from `.vhd`/`.img`/`.hda` images, install and boot from the hard
   disk, and "New 20/40/80 MB disk from this template".
 - **Clock and PRAM:** clock set from the C64U, and PRAM saved to the stick.
+- **Video (new in v0.3.5):** Settings → Video system (NTSC 60 Hz, PAL 50 Hz, PAL-60) for HDMI and the analog A/V output; the
+  app menu shows complete at 60 Hz on both. "Core program = Flash" starts the core.
 
 Known issues:
 - Apple HD SC Setup 2.0.3 does not find the drive. Use the template task instead (below).
@@ -59,8 +61,13 @@ PRAM is saved next to the settings (`macse.pram`) and restored at start-up. To r
 
 ## Build
 
-The core is built inside a TRX64U-MultiCore tree (`cores/macse/`), not on its own. See
+The core is built inside a TRX64U-MultiCore v0.3.5 tree (`cores/macse/`, with its own app), not on its own. See
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+| Core | Host |
+|---|---|
+| v0.2.1 | 0.2.0 / 0.2.1 (also runs under host app 0.3.0) |
+| v0.3.5 | 0.3.5 |
 
 ## Licence
 

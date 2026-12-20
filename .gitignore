@@ -41,3 +41,6 @@ s9_out/
 *.vcd
 *.fst
 *.hex
+
+# the core tile icon (tools/core_logos)
+!logo/*.png

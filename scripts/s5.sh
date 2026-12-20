@@ -3,14 +3,14 @@
 #   bash ~/mac-plan/scripts/s5.sh build          verilate s5_top (machine on a gated clock + se_ce + se_mem + se_pixw + DDR2 model) in ~/mac-plan/s5_work
 #   bash ~/mac-plan/scripts/s5.sh run [frames]   run headless (default 600); every frame the writer reports is rebuilt from the DDR2 (the latest buffer, RGB565
 #                                                -> 1 bit) and hashed like the sim of S2; compared with S2's ~/mac-plan/s2_out/hashes_all.txt
-# Needs: ~/TRX64U-MultiCore/host/sim/mig_ui_model.v, ~/MacPlus (s2.sh fetch), ~/lbmactwo at the pin, s2.sh run done (reference
+# Needs: ~/trx-macse/host/sim/mig_ui_model.v, ~/MacPlus (s2.sh fetch), ~/lbmactwo at the pin, s2.sh run done (reference
 # hashes), OSS CAD Suite in ~/tools. Output in ~/mac-plan/s5_out (ignored by git). Never commit ROMs.
 set -euo pipefail
 MP_PIN=47c7ecf138be071855b3a76a9279c7e80e89a0aa
 LBM_PIN=938df7bc91bf838133e4f8342248035954ada128
 MP=${MP:-$HOME/MacPlus}
 LBM=${LBM:-$HOME/lbmactwo}
-TRX=${TRX:-$HOME/TRX64U-MultiCore}
+TRX=${TRX:-$HOME/trx-macse}
 MIG=$TRX/host/sim/mig_ui_model.v
 PLAN=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$PLAN/s5_work

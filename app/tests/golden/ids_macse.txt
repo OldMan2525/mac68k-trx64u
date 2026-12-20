@@ -1,0 +1,36 @@
+Macintosh SE F1/home 0 task:Reset
+Macintosh SE F1/home 1 task:Reload ROM, Reset
+Macintosh SE F1/home 2 task:Reset PRAM (zap)
+Macintosh SE F1/home 3 media:macse.df0.image
+Macintosh SE F1/home 4 media:macse.df1.image
+Macintosh SE F1/home 5 media:macse.hd.image
+Macintosh SE F1/home 6 media:macse.hd2.image
+Macintosh SE F1/home 7 task:New 20 MB disk from template
+Macintosh SE F1/home 8 task:New 40 MB disk from template
+Macintosh SE F1/home 9 task:New 80 MB disk from template
+Macintosh SE F1/home 10 fixed:10:Save as config...
+Macintosh SE F1/home 11 fixed:11:Load config...
+Macintosh SE F5/settings 0 set:Floppy Write Protect
+Macintosh SE F5/settings 1 set:RAM Size (at next reset)
+Macintosh SE F5/settings 2 set:Set Clock From C64U (at next reset)
+Macintosh SE F5/settings 3 set:Debug overlay
+Macintosh SE F5/settings 4 set:Video system
+Macintosh SE F5/input 0 set:Mouse Sensitivity
+Macintosh SE F5/input 1 set:Mouse Acceleration
+Macintosh SE F5/input 2 set:Mouse Speed
+Macintosh SE F8/expert 0 fixed:13:Actions
+Macintosh SE F8/expert 1 fixed:6:Restart core
+Macintosh SE F8/expert 2 fixed:7:Return to host menu
+Macintosh SE F8/expert 3 fixed:18:Power cycle
+Macintosh SE F8/expert 4 fixed:19:Power off
+Macintosh SE F8/expert 5 fixed:13:Network
+Macintosh SE F8/expert 6 fixed:9:WiFi
+Macintosh SE F8/expert 7 fixed:13:Support
+Macintosh SE F8/expert 8 fixed:8:Bug report
+Macintosh SE F8/expert 9 fixed:17:Keys and help
+Macintosh SE F8/expert 10 fixed:13:Reset
+Macintosh SE F8/expert 11 fixed:5:Reset to host defaults
+Macintosh SE F8/expert 12 fixed:13:Status
+Macintosh SE F8/expert 13 info:Build
+Macintosh SE F8/expert 14 info:ROMs
+Macintosh SE F8/expert 15 info:Libraries

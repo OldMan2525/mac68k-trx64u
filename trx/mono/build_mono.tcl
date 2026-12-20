@@ -1,3 +1,4 @@
+# v0.3.5 (S19): with the A/V port (av_rgb, av_port, avid_pins.xdc, trx_mtim_static) as cores/amiga1200/mono/build_mono.tcl has it.
 # PLAN S8: the Mac SE (MacPlus_MiSTer's machine, fx68k) as a LARGE core: one full bitstream of the XC7A50T, no partition. The flow is the Atari ST's
 # (cores/atarist/mono/build_mono.tcl), itself cores/amiga1200/mono/build_mono.tcl's: the host top (mono/host/top.v, the Amiga's copy plus the base
 # clock, tools/mk_host_se.py of the macse work repo) and layer2_macse (as the module "layer2" top.v instantiates) in ONE design; pins and timing are
@@ -67,9 +68,11 @@ read_verilog -sv [list {*}[glob $hd/hdmi_enc/*.sv] $hd/hdmi_enc/hdmi.v $core/hdm
   $core/hdmi/source_product_description_info_frame.sv]
 read_verilog [list $hd/top.v $hd/vic_scaler.v $hd/pal_ram.v $hd/hdmi_out.v $hd/hdmi_timing.v $hd/mode_req.v $hd/cdce_mode.v $hd/tmds_rep.v $hd/mode_ctl.v $hd/c64u_keyboard.v $hd/bling_keyboard.v $hd/jtag_dbg.v $hd/ddr2_port.v $hd/ddr2_ctrl.v $hd/ddr2_lean.v $hd/cal_seq.v $hd/i2s_out.v $hd/trx_gain.v $hd/trx_tone.v $hd/portlock_clk.v $hd/esp_ctl.v $hd/ui_buttons.v \
   $hd/con_ring.v $hd/pktport_host.v $hd/app_i2c.v $hd/overlay.v $hd/usb_phy.v $common/iec_bus.v \
-  $hd/cart_fill.v $common/trx_io.v $common/trx_sys.v $common/dma_win.v $hd/pix_layer.v $hd/c64_text.v $common/trx_engine.v \
+  $hd/cart_fill.v $common/trx_io.v $common/trx_sys.v $common/dma_win.v $hd/pix_layer.v $hd/av_rgb.v $hd/c64_text.v $common/trx_engine.v \
   $common/drv_dbg.v $hd/app_input.v $hd/rv_dbg.v $hd/bling_io.v $hd/case_leds.v $hd/reu_ddr_map.v $hd/dfx_decouple.v]
 read_vhdl -library work $gvhdl
+# T259 P6: the A/V port's foundation block (av_rgb.v instantiates it)
+read_verilog [list $common/av_port.v]
 
 # layer 2: cores/macse/rtl/layer2_macse.v becomes the module "layer2" that top.v instantiates (top.v passes no parameters)
 set fh [open $me/rtl/layer2_macse.v]; set txt [read $fh]; close $fh
@@ -84,6 +87,7 @@ read_xdc $hd/ddr2_pins.xdc
 read_xdc $hd/pins.xdc
 read_xdc $hd/gtp_pins.xdc
 read_xdc $hd/usb_pins.xdc
+read_xdc ../cores/macse/mono/avid_pins.xdc   ;# T259 P6: the A/V port's balls (copy of the A1200's, tools/gen_mono.py)
 if {[info exists ::env(TRX_NOXDC)] && $::env(TRX_NOXDC) ne ""} { puts "=== S8 EXPERIMENT: macse_timing.xdc not read" } else { read_xdc ../cores/macse/mono/macse_timing.xdc }
 if {[info exists ::env(TRX_PRE)] && $::env(TRX_PRE) ne ""} { puts "=== S8 EXPERIMENT: $::env(TRX_PRE)"; eval $::env(TRX_PRE) }
 set st_xtra {}
@@ -101,6 +105,7 @@ if {$stop eq "synth"} { return }
 
 opt_design
 opt_design -control_set_merge
+trx_mtim_static   ;# T259 D31: tools/vivado_lib.tcl
 write_checkpoint -force $bdir/opt.dcp
 report_utilization -file $bdir/utilization_opt.rpt
 

@@ -1,5 +1,5 @@
 // The Macintosh SE descriptor (PLAN.md S10): MacPlus_MiSTer's machine at model SE (fx68k 68000, VIA, SCC, IWM, ADB, 512 x 342 1 bpp) as a large core.
-// Written the 0.2.0 way, after coreapp/cores/atarist.cc (same base): a plain ROM with a put operation (the 256 KB SE ROM goes through the DDR2 window,
+// S19 (v0.3.5): the core's own app (cores/macse/app, sdk.toml; the data of the descriptor is also in desc.toml). Written the 0.2.0 way, after coreapp/cores/atarist.cc (same base): a plain ROM with a put operation (the 256 KB SE ROM goes through the DDR2 window,
 // NOT the C64 ROM aperture), one floppy in a window slot (winslot.h) with a mount operation that writes the drive's mode, the mouse a sink (mousesink.h).
 //
 // How the data reaches the core: c->io->ddr_write(window offset, ...) writes the core's 16 MB DDR2 window (0x01000000..0x01FFFFFF). The ROM goes to
@@ -12,6 +12,7 @@
 // sector-media engine (sectors.cc, as the Amiga's HDF and the ZX Next's SD card): the core posts {read|write, lba} into a mailbox, the application reads or
 // writes 512 bytes of the file and moves them through a staging sector in the DDR2 window (ME_W_STAGE); a write is taken by the core's write-behind ring (S9d) and reaches the file through the mailbox, synced
 // 2 s after the last one (and at eject / reset / Freeze). The Mac only scans the SCSI bus at start: "Mount hard disk" is seen after a reset.
+#include "hk_defaults.h"
 #include "ctx.h"
 #include "memops.h"
 #include "cores.h"
@@ -21,15 +22,17 @@
 #include "sectors.h"
 #include "mousesink.h"
 #include "macse_regs.h"
-#include "hk_defaults.h"
 #include "regset.h"
 #include "freeze.h"
 #include "video.h"
 #include "newfile.h"
+#include "picture.h"
+#include "videomode.h"
 #include "macse_hdtpl.h"
 #include <stdio.h>
 #include <string.h>
 
+static const char *const video_names[]      = { "NTSC 60 Hz", "PAL 50 Hz", "PAL-60" };   // the "Video system" row: picture_set_system and the core's own 60 Hz raster bit (below)
 static const char *const mouse_sens_names[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
 static const char *const mouse_acc_names[]  = { "Off", "Adaptive" };
 static const char *const dbg_ov_names[]     = { "Off", "Floppy and memory", "SCSI hard disk", "SCSI hard disk 2" };
@@ -53,6 +56,18 @@ static const RegBind b_clock               = { ME_RAM_CFG, 1, 0x01, 0 };        
 static const RomSpec roms[] = {
     { "SE ROM", { "MacSE.rom", "mac_se.rom", "macse.rom", "MacSE.bin", "se.rom", 0 }, { ME_ROM_BYTES, 0 }, true, 0, "macse.put_rom", 0, false },
 };
+
+// Video system (rix-multicore-management notes/large-core-60hz-menu-recipe.md): picture_set_system ONLY (no C64_VIDEOFORMAT write: it would move sys_clk, the HDMI synthesizer's
+// reference, and the HDMI comes out at 62 / 52 Hz) and the core's own register bit ME_VMODE b0 = 60 Hz (NTSC and PAL-60) for the idle raster the host's scaler and the A/V port
+// lock to (501 x 263 / 504 x 312 dots; se_regs.v VMODE). The bit is NOT reg_bind'ed: a bound register is composed from its settings at every commit and never read back.
+static int op_video(CoreCtx *c, const OpArgs &a, OpOut &)
+{
+    int v = a.i(0);
+    picture_set_system(c, v == 1 ? VID_SYS_PAL50 : v == 2 ? VID_SYS_PAL60 : VID_SYS_NTSC60);
+    c->io->wr(ME_VMODE, v == 1 ? 0 : 1);
+    return OPE_OK;
+}
+static const ArgSpec video_arg[] = { ARG_INT("value", 0, 2) };
 
 static int op_put_rom(CoreCtx *c, const OpArgs &a, OpOut &o)
 {
@@ -962,6 +977,7 @@ static void macse_register(OpRegistry &r)
 {
     r.contributor("macse");
     MEM_OPS(r, me_mem, 0xFFFFFF);
+    r.add_op("macse.set_video", video_arg, 1, op_video);
     r.add_op("macse.put_rom", rom_arg, 1, op_put_rom);
     r.add_op("macse.mount", mount_arg, 1, op_mount);
     r.add_op("macse.mount_reset", mount_arg, 1, op_mount_reset);
@@ -1052,13 +1068,14 @@ static const char *const caps[] = { "floppy", "mouse" };
 static const char ME_ID[4] = { 'M', 'C', 'S', 'E' };   // se_regs.v answers {"E","S","C","M"} (byte 3 first): tools/check_core_id.py compares
 
 static const Setting settings[] = {
-    { "Mouse Sensitivity", mouse_sens_names, 16, 7, WHEN_LIVE, "mouse.sens", 0, 1, 0, 0, 0, "Mouse sensitivity" },   // no group: the core's own Settings tab needs one
+    { "Mouse Sensitivity", mouse_sens_names, 16, 7, WHEN_LIVE, "mouse.sens", 0, 1, "input", 0, 0, "Mouse sensitivity" },   // S19: group "input" (T273 D4: the Input tab lists it, descrec refuses the label elsewhere)
     { "Mouse Acceleration", mouse_acc_names, 2, 0, WHEN_LIVE, "mouse.accel", 0, 0, "input", 0, 0, "Mouse acceleration" },
     { "Mouse Speed", mouse_speed_names, 4, 2, WHEN_LIVE, 0, &b_mouse_speed, 0, "input", 0, 0, "Mouse speed" },   // S14: x1..x4 on top of the sensitivity, default x3
     { "Floppy Write Protect", fd_wp_names, 2, 0, WHEN_LIVE, 0, &b_fd_wp, 0, "storage", 0, 0, "Floppy write protect" },
     { "RAM Size (at next reset)", ram_names, 2, 1, WHEN_RESET, 0, &b_ram, 0, 0, 0, 0, "RAM size" },                       // S15: default 4 MB
     { "Set Clock From C64U (at next reset)", clock_names, 2, 1, WHEN_RESET, 0, &b_clock, 0, 0, 0, 0, "Set clock from C64U" },   // S15: the Mac's clock starts at the C64U's date and time
     { "Debug overlay", dbg_ov_names, 4, 0, WHEN_LIVE, 0, &b_dbg_ov, 0, 0, 0, 0, "Debug overlay" },   // S9c: counters drawn on the bottom of the picture, no rebuild needed
+    { "Video system", video_names, 3, 0, WHEN_LIVE, "macse.set_video", 0, 0, 0, 0, 0, "Video system" },   // S19: appended last, the stored values of the rows above keep their meaning
 };
 
 static CoreDesc make()
@@ -1077,10 +1094,10 @@ static CoreDesc make()
     d.tasks = tasks; d.ntasks = (int)(sizeof(tasks) / sizeof(tasks[0]));
     d.filetypes = filetypes; d.nfiletypes = 4;
     d.media = media; d.nmedia = 4;
-    d.machine_info = "";
     // 512 x 342 RGB565 at scale 2 on 1920 x 1080 (x0 448, y0 198); four buffers 0x80000 apart, 1024 bytes a row
     d.video = { 512, 342, 2, 448, 198, 0x01000000u + ME_W_FB, ME_FB_STRIDE_BYTES, 4, ME_FB_LATEST, ME_FRAME_SEQ, ME_FB_BASE, ME_FB_STRIDE, 2 };
     d.freeze = { ME_STATUS, ME_ST_PAUSED, 200, false };
+    d.picture_rows = 0x0FE7;                   // the Picture list offers the rows of the host copy hdmi_modes_amiga.vh (0-2, 5-11); same as desc.toml picture_rows
     d.init = me_init;
     d.release = me_release;
     d.reset_ms = 20;

@@ -1,0 +1,52 @@
+core MCSE Macintosh SE
+area F1 Home
+  tab 1 Home
+    task Reset (closes the menu)
+    task Reload ROM, Reset (closes the menu)
+    task Reset PRAM (zap) (closes the menu)
+    media Floppy
+    media Floppy 2
+    media Hard disk
+    media Hard disk 2
+    task New 20 MB disk from template (asks a name)
+    task New 40 MB disk from template (asks a name)
+    task New 80 MB disk from template (asks a name)
+    fixed Save as config...
+    fixed Load config...
+  tab 0 Drive (a page)
+area F3 Library
+  tab 1 Browse
+    browser Browse
+      filetype .dsk: Mount floppy | Mount floppy and reset | Mount floppy 2 | Mount floppy 2 and reset
+      filetype .vhd: Mount hard disk and reset | Mount hard disk 2 and reset | Mount hard disk (no reset) | Mount hard disk 2 (no reset) | Use as template for new disks
+      filetype .img: Mount hard disk and reset | Mount hard disk 2 and reset | Mount hard disk (no reset) | Mount hard disk 2 (no reset) | Use as template for new disks
+      filetype .hda: Mount hard disk and reset | Mount hard disk 2 and reset | Mount hard disk (no reset) | Mount hard disk 2 (no reset) | Use as template for new disks
+area F5 SE
+  tab 1 SE
+    setting Floppy write protect = Off | On (default Off, live)
+    setting RAM size = 1 MB | 4 MB (default 4 MB, at next reset)
+    setting Set clock from C64U = Off | On (default On, at next reset)
+    setting Debug overlay = Off | Floppy and memory | SCSI hard disk | SCSI hard disk 2 (default Off, live)
+    setting Video system = NTSC 60 Hz | PAL 50 Hz | PAL-60 (default NTSC 60 Hz, live)
+  tab 2 Input
+    setting Mouse sensitivity = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 (default 8, live)
+    setting Mouse acceleration = Off | Adaptive (default Off, live)
+    setting Mouse speed = 1x | 2x | 3x | 4x (default 3x, live)
+area F8 System (shifted)
+  tab 1 System
+    heading Actions
+    fixed Restart core
+    fixed Return to host menu
+    fixed Power cycle
+    fixed Power off
+    heading Network
+    fixed WiFi
+    heading Support
+    fixed Bug report
+    fixed Keys and help
+    heading Reset
+    fixed Reset to host defaults
+    heading Status
+    info Build
+    info ROMs
+    info Libraries

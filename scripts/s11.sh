@@ -7,7 +7,7 @@
 #   bash ~/mac-plan/scripts/s11.sh run <frames> [args...]     e.g. run 700 +mount=450   |   run 520 +restart=450 +rerom=1   (ROM=, DISK= override)
 # Output (ignored by git): ~/mac-plan/s11_out/ (log, PGM every 100 frames and 30 frames after an action).
 set -euo pipefail
-MP=${MP:-$HOME/MacPlus}; LBM=${LBM:-$HOME/lbmactwo}; TRX=${TRX:-$HOME/TRX64U-MultiCore}
+MP=${MP:-$HOME/MacPlus}; LBM=${LBM:-$HOME/lbmactwo}; TRX=${TRX:-$HOME/trx-macse}
 PLAN=$(cd "$(dirname "$0")/.." && pwd); WORK=$PLAN/s11_work; OUT=$PLAN/s11_out
 ROM=${ROM:-$MP/releases/boot1.rom}; DISK=${DISK:-$MP/releases/Disk605.dsk}
 export PATH=$HOME/tools/oss-cad-suite/bin:$PATH

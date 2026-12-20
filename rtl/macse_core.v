@@ -70,9 +70,11 @@ module macse_core #(
     output wire         e_wdf_wren,
     input  wire         e_rd_valid,
     // the dummy raster the host's scaler locks to
-    output reg  [3:0]   pix_color = 4'd0,
+    output wire [3:0]   pix_color,
     output wire [9:0]   pix_x,
     output wire [8:0]   pix_y,
+    output wire         av_hs,                      // S19: the idle raster's line / frame syncs (layer2_extra av_hs, av_vs): the host counts lines per frame for the A/V port's standard
+    output wire         av_vs,
     // audio
     input  wire         audio_sample_en,          // mclk, once per host audio frame (48 kHz)
     output wire signed [23:0] audio_l,
@@ -107,6 +109,7 @@ module macse_core #(
     always @(posedge clk) begin rq_s <= {rq_s[0], reset_req}; pz_s <= {pz_s[0], pause_req}; end
 
     wire [7:0] r_ctrl, r_flp, r_flp2, r_key, r_dbg, r_fdwp;
+    wire r_v60;
     wire       r_mount2;
     wire [2:0] r_mspd;
     wire       r_mount, r_mtgl;
@@ -349,7 +352,7 @@ module macse_core #(
     se_regs #(.FB_BASE_INIT(FB_BASE_INIT)) u_regs (
         .clk(cpu_clk), .we(cw_we), .re(cw_re), .addr(cw_addr), .wdata(cw_wdata), .rdata(cw_rdata), .ack(cw_ack), .irq(cw_irq),
         .build(build), .ddr_cal(ddr_cal), .px_we(px_we), .px_re(px_re), .px_rdata(px_rdata), .ev_vsync(px_ev_vsync), .ev_flip(px_ev_flip),
-        .ctrl(r_ctrl), .flp_mode(r_flp), .mount_tgl(r_mount), .flp2_mode(r_flp2), .mount2_tgl(r_mount2), .st2({6'd0, diskMotor[1], insertDisk[1]}), .fd2_stat({fd2_ejs, fd2_ins}), .dl_drive(dl_drive), .key_cfg(r_key), .dbg_ov(r_dbg), .fd_wp(r_fdwp), .mouse_speed(r_mspd), .rtc_time(r_time), .ram_cfg(r_ram),
+        .ctrl(r_ctrl), .flp_mode(r_flp), .mount_tgl(r_mount), .flp2_mode(r_flp2), .mount2_tgl(r_mount2), .st2({6'd0, diskMotor[1], insertDisk[1]}), .fd2_stat({fd2_ejs, fd2_ins}), .dl_drive(dl_drive), .key_cfg(r_key), .vmode60(r_v60), .dbg_ov(r_dbg), .fd_wp(r_fdwp), .mouse_speed(r_mspd), .rtc_time(r_time), .ram_cfg(r_ram),
         .dl_empty(dl_empty), .dl_track(dl_track), .dl_ovf(dl_ovf), .dl_pop(dl_pop), .dl_ovf_tgl(dl_ovf_tgl),
         .mouse_dx(r_mdx), .mouse_dy(r_mdy), .mouse_btn(r_mbtn), .mouse_tgl(r_mtgl),
         .fb_base(r_fbb), .fb_stride(r_fbs), .stat_sel(r_statsel),
@@ -359,16 +362,6 @@ module macse_core #(
         .mon({fd_ejs, fd_ins, st_dsum, 16'd0, st_dx, st_dn}),
         .pram_live(pram_live), .pram_cnt(pram_cnt), .pram_st(r_pram), .pram_ld_tgl(r_pld));
 
-    // ------------------------------------------------------------------------------------------------ the dummy VIC-II raster for the host's scaler
-    reg [1:0] dph = 2'd0; reg [8:0] dx = 9'd0, dy = 9'd0;
-    always @(posedge sys_clk) begin
-        dph <= dph + 2'd1;
-        if (dph == 2'd3) begin
-            if (dx == 9'd503) begin dx <= 9'd0; dy <= (dy == 9'd311) ? 9'd0 : dy + 9'd1; end
-            else dx <= dx + 9'd1;
-        end
-        pix_color <= 4'd0;
-    end
-    assign pix_x = {1'b0, dx};
-    assign pix_y = dy;
+    // ------------------------------------------------------------------------------------------------ the idle raster the host's scaler / A/V port locks to (S19: se_raster.v, from VMODE)
+    se_raster u_raster (.sys_clk(sys_clk), .v60(r_v60), .pix_color(pix_color), .pix_x(pix_x), .pix_y(pix_y), .av_hs(av_hs), .av_vs(av_vs));
 endmodule

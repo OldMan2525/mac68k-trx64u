@@ -7,13 +7,13 @@
 #                                                ~/mac-plan/s7_out, one status line per 100 frames (disk inserted / motor / image words read)
 # DSK_EXT=1 (S16): the image goes into the SECOND (external) drive, the internal one stays empty: the SE ROM must boot from it (splash at about f800 as with the internal drive).
 # DISK=path overrides the image (default ~/MacPlus/releases/Disk605.dsk, 819,200 bytes = 800K; a 409,600 byte image runs with DSK_MODE=1).
-# Needs: ~/TRX64U-MultiCore/host/sim/mig_ui_model.v, ~/MacPlus + ~/lbmactwo at the pins (s2.sh / s0.sh fetch), OSS CAD Suite in ~/tools. Output is ignored by git. Never commit ROMs or disks.
+# Needs: ~/trx-macse/host/sim/mig_ui_model.v, ~/MacPlus + ~/lbmactwo at the pins (s2.sh / s0.sh fetch), OSS CAD Suite in ~/tools. Output is ignored by git. Never commit ROMs or disks.
 set -euo pipefail
 MP_PIN=47c7ecf138be071855b3a76a9279c7e80e89a0aa
 LBM_PIN=938df7bc91bf838133e4f8342248035954ada128
 MP=${MP:-$HOME/MacPlus}
 LBM=${LBM:-$HOME/lbmactwo}
-TRX=${TRX:-$HOME/TRX64U-MultiCore}
+TRX=${TRX:-$HOME/trx-macse}
 MIG=$TRX/host/sim/mig_ui_model.v
 PLAN=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$PLAN/s7_work

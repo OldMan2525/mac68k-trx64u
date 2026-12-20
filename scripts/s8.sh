@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # S8 Mac SE as a LARGE core of the TRX64U-MultiCore: install into the TRX tree, synth check, build. Lives in the work repo; builds in ~/TRX64U-MultiCore.
-#   bash ~/mac-plan/scripts/s8.sh install   branch macse-core in the TRX tree (from its current HEAD if missing), vendor MacPlus_MiSTer (unchanged, NOTICE
-#                                           with sha256), copy our RTL, generate layer2_macse.v and mono/host, write core.toml, checks, ONE commit
+#   bash ~/mac-plan/scripts/s8.sh install   (v0.3.5: the tree is ~/trx-macse, branch macse-035 on tag v0.3.5, made by cores/macse VM_STEPS.md section A) vendor
+#                                           MacPlus_MiSTer (patched copies, NOTICE with sha256), copy our RTL and the app (app/, tools/), generate layer2_macse.v
+#                                           and mono/host (tools/gen_mono.py), write core.toml, checks, ONE commit
 #   bash ~/mac-plan/scripts/s8.sh check     the install checks only
 #   bash ~/mac-plan/scripts/s8.sh quick     out-of-context synth of macse_core alone (a few minutes): LUT / BRAM / DSP, ERROR / CRITICAL lines
 #   bash ~/mac-plan/scripts/s8.sh synth     the flat design up to synth_design (host + core, 10-20 min, tmux): the S8 util line for layer2
@@ -11,14 +12,14 @@
 # Idempotent: install rewrites cores/macse from the work repo every time. Needs ~/MacPlus at the pin (scripts/s2.sh fetch), python3, docker (synth).
 set -euo pipefail
 PLAN=${PLAN:-$(cd "$(dirname "$0")/.." && pwd)}
-TRX=${TRX:-$HOME/TRX64U-MultiCore}
+TRX=${TRX:-$HOME/trx-macse}
 MP=${MP:-$HOME/MacPlus}
 MP_PIN=47c7ecf138be071855b3a76a9279c7e80e89a0aa
-BR=macse-core
+BR=${BR:-macse-035}
 D=cores/macse
 BD=build_mono_macse
 OUT=$PLAN/s8_out
-OWN="macse_core se_regs se_mem se_ce se_pixw se_dbgov se_keys se_mouse se_audio se_fdd se_wlog se_dskgate se_hdd se_eport se_afifo_rr"
+OWN="macse_core se_raster se_regs se_mem se_ce se_pixw se_dbgov se_keys se_mouse se_audio se_fdd se_wlog se_dskgate se_hdd se_eport se_afifo_rr"
 fatal() { echo "FATAL: $*"; exit 1; }
 mkdir -p "$OUT"
 LIST=$(grep -v -e '^#' -e '^$' "$PLAN/scripts/s8_files.txt")
@@ -35,7 +36,7 @@ stage_install() {
     if git rev-parse --verify -q "$BR" >/dev/null; then git checkout --quiet "$BR"; echo "install: branch $BR exists, checked out"
     else git checkout --quiet -b "$BR"; echo "install: branch $BR created from $cur $(git rev-parse --short HEAD)"; fi
   else echo "install: on $BR ($(git rev-parse --short HEAD))"; fi
-  [ -f cores/amiga/layer2_amiga.v ] && [ -d cores/amiga1200/mono/host ] || fatal "cores/amiga/layer2_amiga.v or cores/amiga1200/mono/host missing in the TRX tree"
+  [ -f cores/amiga/layer2_amiga.v ] && [ -d cores/amiga1200/mono/host ] && [ -f host/bootrom_core_pkg.vhd ] || fatal "cores/amiga/layer2_amiga.v, cores/amiga1200/mono/host or host/bootrom_core_pkg.vhd missing in the TRX tree (a v0.3.5 tree?)"
   [ -d vendor/gideon/fpga ] || fatal "vendor/gideon/fpga missing: tools/vendor_gideon.sh"
   grep -qx 'host/build_mono_macse/' .git/info/exclude 2>/dev/null || echo 'host/build_mono_macse/' >> .git/info/exclude
   grep -qx 'macse-synth-out/' .git/info/exclude 2>/dev/null || echo 'macse-synth-out/' >> .git/info/exclude
@@ -108,21 +109,24 @@ NOTICE_EOF
   grep -q '^module se_via6522$' "$D/rtl/trx/se_via6522.sv" || fatal "se_via6522: the module line was not found"
   # layer-2 shell and the host copy, generated from this tree (every edit must match exactly once, else the generator stops)
   python3 -I "$PLAN/tools/mk_layer2_se.py" cores/amiga/layer2_amiga.v > "$D/rtl/layer2_macse.v" || fatal "mk_layer2_se.py stopped (the Amiga wrapper changed?)"
-  python3 -I "$PLAN/tools/mk_host_se.py" "$TRX" || fatal "mk_host_se.py stopped (the host top.v changed?)"
+  python3 -I "$PLAN/tools/gen_mono.py" "$TRX" || fatal "gen_mono.py stopped (the host top.v changed?)"
+  # v0.3.5: the core's own app (cores/macse/app, linked from the SDK by build_ownapp.sh) and its tools
+  rm -rf "$D/app" "$D/tools"; mkdir -p "$D/tools"
+  cp -rp "$PLAN/app" "$D/app"
+  cp -p "$PLAN/tools/gen_mono.py" "$PLAN/tools/mk_layer2_se.py" "$PLAN/tools/register.py" "$PLAN/tools/build_ownapp.sh" "$D/tools/"
+  cp -p "$PLAN/VM_STEPS.md" "$D/VM_STEPS.md"
+  rm -rf "$D/logo"; cp -rp "$PLAN/logo" "$D/logo"      # the tile icon of tools/core_logos/build.py (its own run is red upstream on the core diag; drawn with its pixel_icon)
   cp -p "$PLAN/trx/core_sources.tcl" "$PLAN/trx/synth_check.tcl" "$D/"
   for f in core.toml build.sh build_mono.tcl macse_timing.xdc; do cp -p "$PLAN/trx/mono/$f" "$D/mono/$f"; done
   chmod +x "$D/mono/build.sh"
   echo "install: files written ($(echo "$LIST" | wc -l) vendored, $(echo $OWN | wc -w) own + se_machine + layer2_macse, mono/host from cores/amiga1200)"
   stage_check
   git add -f "$D"
-  local SUBJ="S8: Mac SE (macse) mono core: vendored MacPlus_MiSTer @47c7ecf, glue RTL, layer2_macse, mono build"
-  if git log --format=%s | grep -q '^S8: Mac SE'; then SUBJ="S9b: macse core RTL updated (SCSI hard disk write watchdog, INQUIRY, floppy remount; rerun of install)"; fi
+  local SUBJ="S19: Mac SE (macse) 0.3.5 large core: vendored MacPlus_MiSTer @47c7ecf, glue RTL, layer2_macse, own app, mono build"
   if git diff --cached --quiet; then echo "install: nothing to commit"; return 0; fi
-  git -c user.name="${GIT_AUTHOR_NAME:-$(git config user.name || echo user)}" -c user.email="${GIT_AUTHOR_EMAIL:-$(git config user.email || echo user@localhost)}" commit --quiet \
+  git -c user.name=OldMan2525 -c user.email=OldMan2525@users.noreply.github.com commit --quiet \
     -m "$SUBJ" \
-    -m "cores/macse: rtl/src (unchanged upstream + NOTICE with sha256), rtl/trx (macse_core, se_*), generated layer2_macse.v and mono/host (3 edits: base clock mmcm_ddr CLKOUT3/29), mono/{core.toml,build_mono.tcl,build.sh,macse_timing.xdc}. Not registered in the app (S10). No ROMs." \
-    -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01FSCNkinMzfAYzDzrLwfvr6"
+    -m "cores/macse (overlay of OldMan2525/mac68k-trx64u-dev, scripts/s8.sh install): rtl/src (upstream + the patches, NOTICE with sha256), rtl/trx, generated layer2_macse.v and mono/host (tools/gen_mono.py), mono/{core.toml,build_mono.tcl,build.sh,macse_timing.xdc}, app/, tools/. No ROMs."
   echo "install: $(git log --oneline -1)"
 }
 
@@ -199,20 +203,11 @@ stage_synth() {
 
 stage_build() {
   cat <<BUILD_EOF
-One Vivado run at a time: docker ps --format '{{.Image}} {{.Status}}' | grep vivado || echo 'no Vivado running'
-The tree must be clean and committed (build_core.sh refuses untracked files): git -C ~/TRX64U-MultiCore status --short | head
-In tmux (about 35-60 min):
-  tmux new -s build
-  cd ~/TRX64U-MultiCore && time build_core.sh macse 2>&1 | tee ~/mac-plan/s8_out/build_core.log | grep -E "WNS|timing failed|no bitstream|FATAL|ERROR|CRITICAL WARNING|RED|mono macse|\.cor"
-Result (paste these back):
-  grep -E "WNS|\.cor|sha256|RED" ~/mac-plan/s8_out/build_core.log | tail -8
-  ls -l ~/trx64-artifacts/macse-*.cor 2>/dev/null | tail -2 ; sha256sum ~/trx64-artifacts/macse-*.cor 2>/dev/null | tail -1
-  ROUTED=1 bash ~/mac-plan/scripts/s8.sh report | tail -12         (utilisation of layer2 and the whole design, from host/$BD)
-  grep -E "routing errors|Fully routed" ~/TRX64U-MultiCore/host/$BD/route_status.rpt | head -3
-  grep -A3 "WNS(ns)" ~/TRX64U-MultiCore/host/$BD/timing.rpt | head -5
-If build_core.sh stops after the bitstream stage (no app / .cor for an unregistered id: registration is S10), the flat bitstream alone is
-  cd ~/TRX64U-MultiCore && docker run --rm --init --shm-size=8g --name macse-mono -v \$PWD:/src -w /src vivado-env:2024.1 nice -n 15 timeout 3h cores/macse/mono/build.sh 2>&1 | grep -E "WNS|timing failed|FATAL|ERROR|bitstream"
-(output host/$BD/macse_mono.bit). A negative WNS: stop and report it (bash ~/mac-plan/scripts/s8.sh paths), do not grind.
+v0.3.5: the build is cores/macse/tools/build_ownapp.sh (build_core.sh, then the core's own app is linked from the SDK it made and the .cor repacked): see VM_STEPS.md section C.
+  docker ps --format '{{.Image}} {{.Status}}' | grep vivado || echo 'no Vivado running'
+  cd $TRX && [ "\$(git branch --show-current)" = $BR ] && [ -z "\$(git status --short)" ] && time bash cores/macse/tools/build_ownapp.sh macse $TRX
+Result: ~/trx64-artifacts/macse-<sha8>-ownapp.cor; the bitstream's report: ROUTED=1 bash ~/mac-plan/scripts/s8.sh report | tail -12
+A negative WNS: stop and report it (bash ~/mac-plan/scripts/s8.sh paths), do not grind.
 BUILD_EOF
 }
 
