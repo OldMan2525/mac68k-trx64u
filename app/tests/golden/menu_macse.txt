@@ -1,8 +1,8 @@
 core MCSE Macintosh SE
 area F1 Home
   tab 1 Home
-    task Reset (closes the menu)
-    task Reload ROM, Reset (closes the menu)
+    fixed Reset
+    fixed Restart Core
     task Reset PRAM (zap) (closes the menu)
     media Floppy
     media Floppy 2
@@ -35,7 +35,6 @@ area F5 SE
 area F8 System (shifted)
   tab 1 System
     heading Actions
-    fixed Restart core
     fixed Return to host menu
     fixed Power cycle
     fixed Power off

@@ -1,7 +1,7 @@
-# v0.3.5 (S19): with the A/V port (av_rgb, av_port, avid_pins.xdc, trx_mtim_static) as cores/amiga1200/mono/build_mono.tcl has it.
+# v0.3.5 (S19), unchanged for v0.3.8: with the A/V port (av_rgb, av_port, avid_pins.xdc, trx_mtim_static) as cores/amiga1200/mono/build_mono.tcl has it.
 # PLAN S8: the Mac SE (MacPlus_MiSTer's machine, fx68k) as a LARGE core: one full bitstream of the XC7A50T, no partition. The flow is the Atari ST's
-# (cores/atarist/mono/build_mono.tcl), itself cores/amiga1200/mono/build_mono.tcl's: the host top (mono/host/top.v, the Amiga's copy plus the base
-# clock, tools/mk_host_se.py of the macse work repo) and layer2_macse (as the module "layer2" top.v instantiates) in ONE design; pins and timing are
+# (cores/atarist/mono/build_mono.tcl), itself cores/amiga1200/mono/build_mono.tcl's: the host top (mono/host/top.v, the A1200's copy of v0.3.7 plus the base
+# clock, tools/gen_mono.py) and layer2_macse (as the module "layer2" top.v instantiates) in ONE design; pins and timing are
 # the host's own (mono/host/*.xdc) plus mono/macse_timing.xdc. The Mac's sources: cores/macse/core_sources.tcl (vendored MacPlus_MiSTer in rtl/src,
 # unpatched; our RTL in rtl/trx). Not taken over from the Amiga's build: the 25 MHz SD of T149, the trx_afifo rename (our FIFOs are se_afifo).
 #

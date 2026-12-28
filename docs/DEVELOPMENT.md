@@ -22,23 +22,23 @@
 - `trx/`: `core_sources.tcl`, `mono/` (core.toml, build scripts, timing).
 - `app/`: the core's own SDK app (`lib/macse.cc`, `macse_regs.h`, `macse_hdtpl.h`, desc.toml, gateware.toml, tests).
 - `scripts/`: one script per development step. They assume this repo checked out as `~/mac-plan`,
-  the TRX tree as `~/trx-macse` (tag v0.3.5, branch `macse-035`), MacPlus_MiSTer as `~/MacPlus` and lbmactwo_MiSTer as `~/lbmactwo`.
+  the TRX tree as `~/trx-macse-0310` (tag v0.3.10, branch `macse-0.3.10`), MacPlus_MiSTer as `~/MacPlus` and lbmactwo_MiSTer as `~/lbmactwo`.
 - `sim/`: Verilator/iverilog benches. `tools/`: generators and helpers.
 
-## Build (TRX64U-MultiCore v0.3.5)
+## Build (TRX64U-MultiCore v0.3.10, SDK 0.9.0)
 ```
-cd ~/mac-plan && bash scripts/s2.sh fetch && bash scripts/s0.sh fetch     # MacPlus_MiSTer + lbmactwo at the pins
-cd ~/trx-macse && bash ~/mac-plan/scripts/s8.sh install                  # vendor MacPlus + glue into cores/macse, own app, host copy (tools/gen_mono.py)
-bash ~/mac-plan/scripts/s10.sh register                                   # tools/register.py: register the core in the tree, commit
-python3 cores/macse/tools/gen_mono.py ~/trx-macse --check && bash ~/mac-plan/scripts/s10.sh test   # checks and app tests
-bash cores/macse/tools/build_ownapp.sh macse ~/trx-macse                  # flat bitstream + own app + pack (~40 min)
+bash scripts/v0310.sh tree      # clones MultiCore v0.3.10 into ~/trx-macse-0310, MacPlus_MiSTer and lbmactwo_MiSTer at the pins; vendors and registers the core, commits
+bash scripts/v0310.sh test      # optional: register map check, descriptor checks and app tests
+bash scripts/v0310.sh build     # the flat bitstream (Vivado 2024.1; needs build_core.sh in ~/bin), 45 to 90 minutes
+bash scripts/v0310.sh pack      # links the app from SDK 0.9.0 and writes ~/trx64-artifacts/macse-<commit>.cor
 ```
-The host copy (`cores/macse/mono/host`) is the Amiga 1200's of v0.3.5 with the Mac's base clock and the core boot ROM
-(`host/bootrom_core_pkg.vhd`, so "Core program = Flash" starts the core); `rtl/se_raster.v` is the idle raster the A/V port locks to
-(501x263 at 60 Hz, 504x312 at 50 Hz, register VMODE 0x0C8). v0.3.5: build macse-cc0ccbd6, WNS +0.212 ns, board test passed.
+The script clones over SSH; set `UP`, `MPUP` and `LBMUP` to other URLs or local paths of MultiCore, MacPlus_MiSTer and lbmactwo_MiSTer if needed.
+The host copy (`cores/macse/mono/host`, made by `tools/gen_mono.py`) is the Amiga 1200's of tag v0.3.7 with the Mac's base clock and the core boot ROM
+(so "Core program = Flash" starts the core); `rtl/se_raster.v` is the idle raster the A/V port locks to
+(501x263 at 60 Hz, 504x312 at 50 Hz, register VMODE 0x0C8). v0.3.10: build macse-afcdf520, WNS +0.176 ns, board test passed.
 
 ## Facts
-- About 12,000 LUT and 25 BRAM tiles; timing margin is small (v0.3.5: +0.212 ns).
+- About 12,000 LUT and 25 BRAM tiles; timing margin is small (v0.3.10: +0.176 ns).
 - The vendored sources come from MacPlus_MiSTer (GPL v2 or later) and Gideon Zweijtzer's VIA (GPL 3.0), so the
   built core is GPL-3.0.
 - Never commit any of: ROMs, firmware, disk images, PRAM files, sim frames or build output.

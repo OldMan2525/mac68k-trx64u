@@ -138,7 +138,7 @@ static bool drain_one(CoreCtx *c)
         lba = (lba << 8) | c->io->rd(ME_DR_LBA + i);
     }
     uint32_t slot = c->io->rd(ME_DR_SLOT), run = c->io->rd(ME_DR_RUN);
-    SecUnit &h = c->eng->sec.unit[(st >> 1) & 1];          // S16: the run belongs to SCSI unit 0 (ID 6) or 1 (ID 5)
+    SecUnit &h = sec_all().unit[(st >> 1) & 1];          // S16: the run belongs to SCSI unit 0 (ID 6) or 1 (ID 5)
     uint32_t t0 = c->io->now_ms();
     if (run == 0 || run > ME_DR_RUN_MAX || slot + run > 256) {
         printf("[macse] bad drain batch slot %u run %u: answered without writing\n", (unsigned)slot, (unsigned)run);
@@ -199,7 +199,7 @@ static void core_stop_again(CoreCtx *c)
 }
 static int hd_drain(CoreCtx *c, char *msg, int msglen, uint32_t limit_ms = 30000)
 {
-    if (!c->eng || (!c->eng->sec.unit[0].mounted && !c->eng->sec.unit[1].mounted)) {
+    if (!c->eng || (!sec_all().unit[0].mounted && !sec_all().unit[1].mounted)) {
         return 0;
     }
     uint32_t t0 = c->io->now_ms();
@@ -269,7 +269,7 @@ static int hd_mount_file(CoreCtx *c, int unit, const char *path, OpOut &o)
         return OPE_FAILED;
     }
     drain_discard(c);                           // S14: the core dropped the old image's ring and batch at the mount event
-    snprintf(o.msg, o.msglen, "Hard disk %d mounted (%u MB). A running Mac only looks for disks at start: use \"and reset\"", unit + 1, (unsigned)(c->eng->sec.unit[unit].size >> 20));
+    snprintf(o.msg, o.msglen, "Hard disk %d mounted (%u MB). A running Mac only looks for disks at start: use \"and reset\"", unit + 1, (unsigned)(sec_all().unit[unit].size >> 20));
     return OPE_OK;
 }
 static int hd_mount_reset(CoreCtx *c, int unit, const char *path, OpOut &o)
@@ -278,7 +278,7 @@ static int hd_mount_reset(CoreCtx *c, int unit, const char *path, OpOut &o)
     if (r != OPE_OK) {
         return r;
     }
-    snprintf(o.msg, o.msglen, "Hard disk %d mounted (%u MB), Mac restarted", unit + 1, (unsigned)(c->eng->sec.unit[unit].size >> 20));
+    snprintf(o.msg, o.msglen, "Hard disk %d mounted (%u MB), Mac restarted", unit + 1, (unsigned)(sec_all().unit[unit].size >> 20));
     return boot_cold_reset(c, o.msg, o.msglen) ? OPE_FAILED : OPE_OK;
 }
 static int op_hd_mount(CoreCtx *c, const OpArgs &a, OpOut &o) { return hd_mount_file(c, 0, a.s(0), o); }
@@ -300,7 +300,7 @@ static uint8_t fd_mode_byte(CoreCtx *c, int n)
     if (!c->eng || !win_name(c, n)) {
         return ME_FLOPPY_NONE;
     }
-    const WinSlot &f = c->eng->win.slot[n];
+    const WinSlot &f = win_all().slot[n];
     uint8_t m = mode_of(f.size);
     return m == ME_FLOPPY_NONE ? m : (uint8_t)(m | (f.writable ? ME_FLOPPY_WREN : 0));
 }
@@ -502,7 +502,7 @@ static uint32_t g_recheck_ms = 0;       // S11e: when to read the slot back a se
 static int g_recheck_n = 0;
 static int verify_slot(CoreCtx *c, int n, char *msg, int msglen, uint32_t limit = 0xFFFFFFFFu)
 {
-    WinSlot &f = c->eng->win.slot[n];
+    WinSlot &f = win_all().slot[n];
     static uint8_t want[4096], got[4096];
     for (uint32_t ofs = 0; ofs < f.size && ofs < limit; ofs += sizeof(want)) {
         uint32_t k0 = f.size - ofs < sizeof(want) ? f.size - ofs : (uint32_t)sizeof(want);
@@ -634,7 +634,7 @@ static int mount_floppy(CoreCtx *c, int n, const char *path, OpOut &o, bool wait
         in = fd_wait_inserted(c, n);              // step 4: the machine is stopped again only when the Mac has the disk
     }
     fd_run_end(c, restop);
-    snprintf(o.msg, o.msglen, "Mounted%s%s (read-back of %u bytes OK%s)", n ? " in drive 2" : "", (m & ME_FLOPPY_WREN) ? "" : ", write protected: the file is read only", (unsigned)c->eng->win.slot[n].size,
+    snprintf(o.msg, o.msglen, "Mounted%s%s (read-back of %u bytes OK%s)", n ? " in drive 2" : "", (m & ME_FLOPPY_WREN) ? "" : ", write protected: the file is read only", (unsigned)win_all().slot[n].size,
              in ? "" : "; the drive did not report the disk in time");
     return OPE_OK;
 }
@@ -832,8 +832,8 @@ static int op_new_hd_tpl(CoreCtx *c, const OpArgs &a, OpOut &o)
     const char *tpl = g_tpl[0] ? g_tpl : 0;
     if (!tpl && c->eng) {
         for (int u = 0; u < 2 && !tpl; u++) {
-            if (c->eng->sec.unit[u].mounted && c->eng->sec.unit[u].spec[0]) {
-                tpl = c->eng->sec.unit[u].spec;
+            if (sec_all().unit[u].mounted && sec_all().unit[u].spec[0]) {
+                tpl = sec_all().unit[u].spec;
             }
         }
     }
@@ -873,8 +873,6 @@ static const OpBind hd_unit[] = { B_INT("unit", 0) }, hd_unit2[] = { B_INT("unit
 static const OpBind tpl20[] = { B_TEXT("path"), B_INT("mb", 20) }, tpl40[] = { B_TEXT("path"), B_INT("mb", 40) }, tpl80[] = { B_TEXT("path"), B_INT("mb", 80) };
 
 static const Task tasks[] = {
-    { "Reset",              "machine.cold_reset",  0, 0, true },
-    { "Reload ROM, Reset",  "machine.reload_roms", 0, 0, true },
     { "Reset PRAM (zap)",   "macse.pram_zap",      0, 0, true },
     { "Eject floppy",       "macse.eject",         0, 0, false },
     { "Eject floppy 2",     "macse.eject2",        0, 0, false },

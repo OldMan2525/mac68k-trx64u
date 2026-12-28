@@ -163,16 +163,7 @@ default = 0
 apply = "macse.set_video"
 
 # ---- tasks
-[[task]]
-label = "Reset"
-op = "machine.cold_reset"
-closes_menu = true
-
-[[task]]
-label = "Reload ROM, Reset"
-op = "machine.reload_roms"
-closes_menu = true
-
+# Reset and Restart Core are the first two rows of F1 in every core: the base draws them (SDK 0.9.0, T366)
 [[task]]
 label = "Reset PRAM (zap)"
 op = "macse.pram_zap"

@@ -1,5 +1,5 @@
-Macintosh SE F1/home 0 task:Reset
-Macintosh SE F1/home 1 task:Reload ROM, Reset
+Macintosh SE F1/home 0 fixed:21:Reset
+Macintosh SE F1/home 1 fixed:6:Restart Core
 Macintosh SE F1/home 2 task:Reset PRAM (zap)
 Macintosh SE F1/home 3 media:macse.df0.image
 Macintosh SE F1/home 4 media:macse.df1.image
@@ -19,18 +19,17 @@ Macintosh SE F5/input 0 set:Mouse Sensitivity
 Macintosh SE F5/input 1 set:Mouse Acceleration
 Macintosh SE F5/input 2 set:Mouse Speed
 Macintosh SE F8/expert 0 fixed:13:Actions
-Macintosh SE F8/expert 1 fixed:6:Restart core
-Macintosh SE F8/expert 2 fixed:7:Return to host menu
-Macintosh SE F8/expert 3 fixed:18:Power cycle
-Macintosh SE F8/expert 4 fixed:19:Power off
-Macintosh SE F8/expert 5 fixed:13:Network
-Macintosh SE F8/expert 6 fixed:9:WiFi
-Macintosh SE F8/expert 7 fixed:13:Support
-Macintosh SE F8/expert 8 fixed:8:Bug report
-Macintosh SE F8/expert 9 fixed:17:Keys and help
-Macintosh SE F8/expert 10 fixed:13:Reset
-Macintosh SE F8/expert 11 fixed:5:Reset to host defaults
-Macintosh SE F8/expert 12 fixed:13:Status
-Macintosh SE F8/expert 13 info:Build
-Macintosh SE F8/expert 14 info:ROMs
-Macintosh SE F8/expert 15 info:Libraries
+Macintosh SE F8/expert 1 fixed:7:Return to host menu
+Macintosh SE F8/expert 2 fixed:18:Power cycle
+Macintosh SE F8/expert 3 fixed:19:Power off
+Macintosh SE F8/expert 4 fixed:13:Network
+Macintosh SE F8/expert 5 fixed:9:WiFi
+Macintosh SE F8/expert 6 fixed:13:Support
+Macintosh SE F8/expert 7 fixed:8:Bug report
+Macintosh SE F8/expert 8 fixed:17:Keys and help
+Macintosh SE F8/expert 9 fixed:13:Reset
+Macintosh SE F8/expert 10 fixed:5:Reset to host defaults
+Macintosh SE F8/expert 11 fixed:13:Status
+Macintosh SE F8/expert 12 info:Build
+Macintosh SE F8/expert 13 info:ROMs
+Macintosh SE F8/expert 14 info:Libraries

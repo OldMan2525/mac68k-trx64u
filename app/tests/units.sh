@@ -16,4 +16,4 @@ RARGS="$T/bundles/desc_own.bin" macseapp run macse_desc test_desc.cc $MACSED
 macseapp run macse_hotkeys test_hotkeys.cc $MACSED
 macseapp run macse_keywalk test_keywalk.cc $MACSEM instfiles.cc instcore.cc $MACSED
 macseapp run macse_uicover test_uicover.cc uiapp.cc $MACSEM $SVC $MACSED
-RARGS="$BUN/app" macseapp run macse_descgen test_descgen.cc compiled_table.cc libfiles.cc libmenu.cc bundle.cc mediumwait.cc libload.cc libscan.cc instfiles.cc instcore.cc start.cc handover.cc menuctl.cc picklist.cc filemgr.cc menukeytab.cc menuflows.cc menuvlist.cc lineedit.cc menutree.cc freeze.cc $MACSED
+RARGS="$BUN/app" macseapp run macse_descgen test_descgen.cc compiled_table.cc libfiles.cc libmenu.cc bundle.cc mediumwait.cc libload.cc screensvc.cc libscan.cc instfiles.cc instcore.cc start.cc handover.cc menuctl.cc picklist.cc filemgr.cc menukeytab.cc menuflows.cc menuvlist.cc lineedit.cc menutree.cc freeze.cc $MACSED

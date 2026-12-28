@@ -29,6 +29,9 @@ s7_work/
 s11_work/
 s11_out*/
 s9_out/
+s13_work/
+s15_work/
+s17_out/
 # release-prep: build outputs and firmware
 *.bit
 *.dcp

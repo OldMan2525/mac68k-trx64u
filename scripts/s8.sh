@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # S8 Mac SE as a LARGE core of the TRX64U-MultiCore: install into the TRX tree, synth check, build. Lives in the work repo; builds in ~/TRX64U-MultiCore.
-#   bash ~/mac-plan/scripts/s8.sh install   (v0.3.5: the tree is ~/trx-macse, branch macse-035 on tag v0.3.5, made by cores/macse VM_STEPS.md section A) vendor
+#   bash ~/mac-plan/scripts/s8.sh install   (v0.3.10: the tree is ~/trx-macse-0310, branch macse-0.3.10 on tag v0.3.10, made by scripts/v0310.sh tree, which calls this) vendor
 #                                           MacPlus_MiSTer (patched copies, NOTICE with sha256), copy our RTL and the app (app/, tools/), generate layer2_macse.v
 #                                           and mono/host (tools/gen_mono.py), write core.toml, checks, ONE commit
 #   bash ~/mac-plan/scripts/s8.sh check     the install checks only
 #   bash ~/mac-plan/scripts/s8.sh quick     out-of-context synth of macse_core alone (a few minutes): LUT / BRAM / DSP, ERROR / CRITICAL lines
 #   bash ~/mac-plan/scripts/s8.sh synth     the flat design up to synth_design (host + core, 10-20 min, tmux): the S8 util line for layer2
-#   bash ~/mac-plan/scripts/s8.sh build     prints the build_core.sh command and how to read its result (does not start it)
+#   bash ~/mac-plan/scripts/s8.sh build     prints the build command (does not start it)
 #   bash ~/mac-plan/scripts/s8.sh report    util line again from the last synth (ROUTED=1: from the routed reports)
 #   bash ~/mac-plan/scripts/s8.sh paths     worst paths from the routed checkpoint (DCP=routed_pass1.dcp)
 # Idempotent: install rewrites cores/macse from the work repo every time. Needs ~/MacPlus at the pin (scripts/s2.sh fetch), python3, docker (synth).
 set -euo pipefail
 PLAN=${PLAN:-$(cd "$(dirname "$0")/.." && pwd)}
-TRX=${TRX:-$HOME/trx-macse}
+TRX=${TRX:-$HOME/trx-macse-0310}
 MP=${MP:-$HOME/MacPlus}
 MP_PIN=47c7ecf138be071855b3a76a9279c7e80e89a0aa
-BR=${BR:-macse-035}
+BR=${BR:-macse-0.3.10}
 D=cores/macse
 BD=build_mono_macse
 OUT=$PLAN/s8_out
@@ -36,7 +36,9 @@ stage_install() {
     if git rev-parse --verify -q "$BR" >/dev/null; then git checkout --quiet "$BR"; echo "install: branch $BR exists, checked out"
     else git checkout --quiet -b "$BR"; echo "install: branch $BR created from $cur $(git rev-parse --short HEAD)"; fi
   else echo "install: on $BR ($(git rev-parse --short HEAD))"; fi
-  [ -f cores/amiga/layer2_amiga.v ] && [ -d cores/amiga1200/mono/host ] && [ -f host/bootrom_core_pkg.vhd ] || fatal "cores/amiga/layer2_amiga.v, cores/amiga1200/mono/host or host/bootrom_core_pkg.vhd missing in the TRX tree (a v0.3.5 tree?)"
+  [ -f host/bootrom_core_pkg.vhd ] && [ -f release/external_cores.txt ] || fatal "$TRX is no v0.3.10 tree (host/bootrom_core_pkg.vhd or release/external_cores.txt missing)"
+  # v0.3.10 has no Amiga cores: the layer-2 wrapper comes out of the tag v0.3.7 (gen_mono.py takes the host copy and avid_pins.xdc from there itself)
+  [ "$(git rev-parse -q --verify v0.3.7:cores/amiga/layer2_amiga.v)" = cbb32b76959d4a4ef3d2c7c118236a312e5c39e4 ] || fatal "the tag v0.3.7 is missing in $TRX, or its cores/amiga/layer2_amiga.v is another file (scripts/v0310.sh tree fetches the tag)"
   [ -d vendor/gideon/fpga ] || fatal "vendor/gideon/fpga missing: tools/vendor_gideon.sh"
   grep -qx 'host/build_mono_macse/' .git/info/exclude 2>/dev/null || echo 'host/build_mono_macse/' >> .git/info/exclude
   grep -qx 'macse-synth-out/' .git/info/exclude 2>/dev/null || echo 'macse-synth-out/' >> .git/info/exclude
@@ -108,23 +110,24 @@ NOTICE_EOF
     sed 's/^module via6522$/module se_via6522/' "$PLAN/sim/s2/via6522_adapt.sv"; } > "$D/rtl/trx/se_via6522.sv"
   grep -q '^module se_via6522$' "$D/rtl/trx/se_via6522.sv" || fatal "se_via6522: the module line was not found"
   # layer-2 shell and the host copy, generated from this tree (every edit must match exactly once, else the generator stops)
-  python3 -I "$PLAN/tools/mk_layer2_se.py" cores/amiga/layer2_amiga.v > "$D/rtl/layer2_macse.v" || fatal "mk_layer2_se.py stopped (the Amiga wrapper changed?)"
+  git show v0.3.7:cores/amiga/layer2_amiga.v > "$OUT/layer2_amiga.v"
+  python3 -I "$PLAN/tools/mk_layer2_se.py" "$OUT/layer2_amiga.v" > "$D/rtl/layer2_macse.v" || fatal "mk_layer2_se.py stopped (the Amiga wrapper changed?)"
   python3 -I "$PLAN/tools/gen_mono.py" "$TRX" || fatal "gen_mono.py stopped (the host top.v changed?)"
-  # v0.3.5: the core's own app (cores/macse/app, linked from the SDK by build_ownapp.sh) and its tools
+  # the core's own app (cores/macse/app, linked from SDK 0.9.0 by v0310.sh pack) and its tools
   rm -rf "$D/app" "$D/tools"; mkdir -p "$D/tools"
   cp -rp "$PLAN/app" "$D/app"
-  cp -p "$PLAN/tools/gen_mono.py" "$PLAN/tools/mk_layer2_se.py" "$PLAN/tools/register.py" "$PLAN/tools/build_ownapp.sh" "$D/tools/"
-  cp -p "$PLAN/VM_STEPS.md" "$D/VM_STEPS.md"
+  cp -p "$PLAN/tools/gen_mono.py" "$PLAN/tools/mk_layer2_se.py" "$PLAN/tools/register.py" "$D/tools/"
+  if [ -f "$PLAN/VM_STEPS.md" ]; then cp -p "$PLAN/VM_STEPS.md" "$D/VM_STEPS.md"; fi      # only in the work repo
   rm -rf "$D/logo"; cp -rp "$PLAN/logo" "$D/logo"      # the tile icon of tools/core_logos/build.py (its own run is red upstream on the core diag; drawn with its pixel_icon)
   cp -p "$PLAN/trx/core_sources.tcl" "$PLAN/trx/synth_check.tcl" "$D/"
   for f in core.toml build.sh build_mono.tcl macse_timing.xdc; do cp -p "$PLAN/trx/mono/$f" "$D/mono/$f"; done
   chmod +x "$D/mono/build.sh"
-  echo "install: files written ($(echo "$LIST" | wc -l) vendored, $(echo $OWN | wc -w) own + se_machine + layer2_macse, mono/host from cores/amiga1200)"
+  echo "install: files written ($(echo "$LIST" | wc -l) vendored, $(echo $OWN | wc -w) own + se_machine + layer2_macse, mono/host from cores/amiga1200 of v0.3.7)"
   stage_check
   git add -f "$D"
-  local SUBJ="S19: Mac SE (macse) 0.3.5 large core: vendored MacPlus_MiSTer @47c7ecf, glue RTL, layer2_macse, own app, mono build"
+  local SUBJ="Mac SE (macse) 0.3.10 large core: vendored MacPlus_MiSTer @47c7ecf, glue RTL, layer2_macse, own app, mono build"
   if git diff --cached --quiet; then echo "install: nothing to commit"; return 0; fi
-  git -c user.name=OldMan2525 -c user.email=OldMan2525@users.noreply.github.com commit --quiet \
+  git -c user.name=OldMan2525 -c user.email=81668787+OldMan2525@users.noreply.github.com commit --quiet \
     -m "$SUBJ" \
     -m "cores/macse (overlay of OldMan2525/mac68k-trx64u-dev, scripts/s8.sh install): rtl/src (upstream + the patches, NOTICE with sha256), rtl/trx, generated layer2_macse.v and mono/host (tools/gen_mono.py), mono/{core.toml,build_mono.tcl,build.sh,macse_timing.xdc}, app/, tools/. No ROMs."
   echo "install: $(git log --oneline -1)"
@@ -203,11 +206,9 @@ stage_synth() {
 
 stage_build() {
   cat <<BUILD_EOF
-v0.3.5: the build is cores/macse/tools/build_ownapp.sh (build_core.sh, then the core's own app is linked from the SDK it made and the .cor repacked): see VM_STEPS.md section C.
-  docker ps --format '{{.Image}} {{.Status}}' | grep vivado || echo 'no Vivado running'
-  cd $TRX && [ "\$(git branch --show-current)" = $BR ] && [ -z "\$(git status --short)" ] && time bash cores/macse/tools/build_ownapp.sh macse $TRX
-Result: ~/trx64-artifacts/macse-<sha8>-ownapp.cor; the bitstream's report: ROUTED=1 bash ~/mac-plan/scripts/s8.sh report | tail -12
-A negative WNS: stop and report it (bash ~/mac-plan/scripts/s8.sh paths), do not grind.
+v0.3.10: the build is scripts/v0310.sh (build_core.sh, then the core's own app is linked from SDK 0.9.0 and packed with the new bitstream): see VM_STEPS.md.
+  bash $PLAN/scripts/v0310.sh build && bash $PLAN/scripts/v0310.sh pack
+A negative WNS: stop and report it, do not grind.
 BUILD_EOF
 }
 

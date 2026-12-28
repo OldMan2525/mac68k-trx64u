@@ -1,4 +1,4 @@
-# TOML B of the Macintosh SE core's app (the layout of cores/cpm/app/sdk.toml and cores/amiga1200/app/sdk.toml, TRX64U-MultiCore v0.3.5): what its own app is linked from. The app is built from the SDK
+# TOML B of the Macintosh SE core's app (the layout of cores/cpm/app/sdk.toml and cores/amiga1200/app/sdk.toml, TRX64U-MultiCore v0.3.10, SDK 0.9.0): what its own app is linked from. The app is built from the SDK
 # package alone (tools/sdk_core_app.sh, ci/trxapps.sh); nothing else is in its link: the base's archives, the sources the base compiles for the core, the libraries named below and the blocks its TOML A
 # names. The base's own tools read the same file: tools/app_build.py (the link), tools/libtab.py (the library table), tools/cor_pack.py --sizes (the heap figures), tools/core_toml.py (desc_record).
 [app]
@@ -7,10 +7,10 @@ name = "macse"
 desc_record = true
 desc = "macse_desc"
 # TOML A: the core's own (gateware.toml, checked against the RTL by tools/rtl_check.py) and the blocks of the host's TOML A that the shared drivers (hw.cc) name: the host's mode register
-# (cart_regs), the five ICAP blocks of the loader and audio_master. No 1541, no IEC bus.
+# (cart_regs), the four ICAP blocks of the loader and audio_master. No 1541, no IEC bus.
 toml_a = "gateware.toml"
 base_toml_a = "host.toml"
-base_blocks = ["cart_regs", "icap_id", "icap_data", "icap_enable", "icap_count", "partition", "audio_master"]
+base_blocks = ["cart_regs", "icap_id", "icap_data", "icap_enable", "icap_count", "audio_master"]
 
 # The core's own code: its descriptor and hooks (init, release, the operations of register_ops: the ROM put, the floppy mounts that keep the Mac running, the SCSI write-behind drain, the PRAM file,
 # the blank disks), the register names (macse_regs.h, through the driver table), the hard-disk template patcher (macse_hdtpl.h). hk_defaults.h is a copy of the shared app's (every core holds its own copy).

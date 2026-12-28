@@ -1,22 +1,29 @@
 #!/usr/bin/env python3
-"""The Mac SE core's own copy of the host files (cores/macse/mono/host) for TRX64U-MultiCore v0.3.5, out of the Amiga 1200's copy
+"""The Mac SE core's own copy of the host files (cores/macse/mono/host) for TRX64U-MultiCore v0.3.8, out of the Amiga 1200's copy
 (cores/amiga1200/mono/host), plus mono/avid_pins.xdc. Every edit must match exactly once, else this stops (the copy changed: follow it by hand).
 
     python3 -I tools/gen_mono.py <TRX tree root> [--check]
 
+v0.3.8 has no Amiga cores in its tree any more (they moved to trx64-mc/amiga): the copy, its avid_pins.xdc and layer2_amiga.v (tools/mk_layer2_se.py)
+are taken out of the git objects of the tag v0.3.7, their object ids checked. The checkout must have that tag (scripts/v038.sh tree fetches it).
+These files are the same in v0.3.5 (the Mac SE's release 0.3.5) and v0.3.7.
+
 Why the Amiga 1200's copy (and not host/ like CP/M, or the PET's): the SE's picture is a RGB565 frame buffer in DDR2 shown through the host's pixel layer
 (format 1), the same path as the A1200 / Atari ST; this copy has the T316 fetch margin in pix_layer.v (a 1280 x 1024 HDMI line request pauses an A/V line)
-and the A/V port counts the raster's lines itself (av_hs / av_vs of layer 2 = layer2_extra of mono/core.toml, so no av_v60 port is needed).
+and the A/V port counts the raster's lines itself (av_hs / av_vs of layer 2, so no av_v60 port is needed).
 Edits (cores/macse/mono/host):
   1. top.v: mmcm_ddr CLKOUT3_DIVIDE(29) (VCO 1000 MHz -> 34.483 MHz) and CLKOUT3 -> se_mmcm (unbuffered: macse_core puts BUFG and BUFGCEs on it)
   2. top.v: the wire se_mmcm, and .se_base_raw(se_mmcm) on the layer2 instance
-  3. bootrom_pkg.vhd is host/bootrom_core_pkg.vhd (T320, MultiCore #392: the core's boot ROM; the A1200 copy has the host's boot ROM, which takes the fast-start
-     marker FTST for a failed fast start and hangs 'Core program = Flash')
-Checked in the v0.3.5 A1200 copy and left as it is: pins.xdc already configures the flash x1 / CONFIGRATE 16 (as every large core), top.v has no TRNG."""
-import filecmp, os, shutil, sys, tempfile
+  3. bootrom_pkg.vhd is host/bootrom_core_pkg.vhd of the checkout (T320, MultiCore #392: the core's boot ROM; the A1200 copy has the host's boot ROM, which takes the
+     fast-start marker FTST for a failed fast start and hangs 'Core program = Flash')
+  4. overlay.v: the two font paths name this folder (cores/amiga is not in v0.3.8: the menu would have no letters, and Vivado only warns)
+Checked in the A1200 copy and left as it is: pins.xdc already configures the flash x1 / CONFIGRATE 16 (as every large core), top.v has no TRNG."""
+import filecmp, hashlib, io, os, shutil, subprocess, sys, tarfile, tempfile
 
-SRC_COMMIT = "c3435dcf6cf15335e6434227eddf563c140d312a"   # tag v0.3.5
-BOOT_BLOB = "886c4cff07"
+TAG = "v0.3.7"
+SRC = {"cores/amiga1200/mono/host": "dce738be677e99ac25175f6a7c4017d606f66166",           # git object ids in the tag
+       "cores/amiga1200/mono/avid_pins.xdc": "4182b2c0bd1f6a8c25a209095ccd993c8abffa4d"}
+BOOT_BLOB = "886c4cff075681ba3df1a55db1cf78de51772815"
 
 
 def sub1(s, a, b, what):
@@ -26,14 +33,35 @@ def sub1(s, a, b, what):
     return s.replace(a, b)
 
 
+def git(root, *a):
+    r = subprocess.run(["git", "-C", root] + list(a), capture_output=True)
+    if r.returncode:
+        sys.exit("gen_mono: git %s: %s (does the checkout have the tag %s?)" % (" ".join(a)[:80], r.stderr.decode().strip()[:200], TAG))
+    return r.stdout
+
+
 def build(root, out):
-    src = os.path.join(root, "cores/amiga1200/mono/host")
-    if not os.path.isdir(src):
-        sys.exit("gen_mono: %s missing" % src)
+    for path, want in SRC.items():
+        got = git(root, "rev-parse", "%s:%s" % (TAG, path)).decode().strip()
+        if got != want:
+            sys.exit("gen_mono: %s:%s is %s, not %s" % (TAG, path, got, want))
     dst = os.path.join(out, "mono/host")
-    shutil.copytree(src, dst)
-    shutil.copy(os.path.join(root, "cores/amiga1200/mono/avid_pins.xdc"), os.path.join(out, "mono/avid_pins.xdc"))
-    shutil.copy(os.path.join(root, "host/bootrom_core_pkg.vhd"), os.path.join(dst, "bootrom_pkg.vhd"))
+    with tempfile.TemporaryDirectory() as t:
+        tarfile.open(fileobj=io.BytesIO(git(root, "archive", TAG, *SRC))).extractall(t)
+        shutil.copytree(os.path.join(t, "cores/amiga1200/mono/host"), dst)
+        shutil.copy(os.path.join(t, "cores/amiga1200/mono/avid_pins.xdc"), os.path.join(out, "mono/avid_pins.xdc"))
+    rom = open(os.path.join(root, "host/bootrom_core_pkg.vhd"), "rb").read()
+    blob = hashlib.sha1(b"blob %d\0" % len(rom) + rom).hexdigest()
+    if blob != BOOT_BLOB:
+        sys.exit("gen_mono: host/bootrom_core_pkg.vhd is blob %s, not the core boot ROM %s" % (blob, BOOT_BLOB))
+    open(os.path.join(dst, "bootrom_pkg.vhd"), "wb").write(rom)
+    p = os.path.join(dst, "overlay.v")
+    s = open(p).read()
+    for font in ("ovl_font8.mem", "ovl_font12.mem"):
+        s = sub1(s, '"../cores/amiga/mono/host/mem/%s"' % font, '"../cores/macse/mono/host/mem/%s"' % font, "overlay.v font path")
+    if "cores/amiga" in s:
+        sys.exit("gen_mono: overlay.v still names cores/amiga")
+    open(p, "w").write(s)
     p = os.path.join(dst, "top.v")
     s = open(p).read()
     s = sub1(s, "        .CLKOUT2_DIVIDE(10)                                               // 100 MHz\n",
@@ -50,10 +78,11 @@ def build(root, out):
     open(p, "w").write(s)
     f = os.path.join(dst, "FROM")
     t = open(f).read()
-    note = ("\nMac SE core (cores/macse), 2026-12-19: this directory is the Amiga 1200's copy of TRX64U-MultiCore v0.3.5 (%s), made by tools/gen_mono.py of OldMan2525/mac68k-trx64u-dev,\n"
-          "with these edits: top.v: mmcm_ddr CLKOUT3 = 34.483 MHz (CLKOUT3_DIVIDE 29, wire se_mmcm) and .se_base_raw(se_mmcm) on the layer2 instance;\n"
-          "bootrom_pkg.vhd = host/bootrom_core_pkg.vhd (blob %s, T320 / #392: the core's boot ROM, Core program = Flash starts).\n"
-          "The A1200's pins.xdc already has the flash x1 / CONFIGRATE 16 setting and its top.v no TRNG. Nothing else differs from cores/amiga1200/mono/host.\n" % (SRC_COMMIT, BOOT_BLOB))
+    note = ("\nMac SE core (cores/macse), 2026-12-26: this directory is the Amiga 1200's copy of TRX64U-MultiCore %s (tree %s), made by tools/gen_mono.py of OldMan2525/mac68k-trx64u-dev,\n"
+            "with these edits: top.v: mmcm_ddr CLKOUT3 = 34.483 MHz (CLKOUT3_DIVIDE 29, wire se_mmcm) and .se_base_raw(se_mmcm) on the layer2 instance;\n"
+            "overlay.v: the two font paths name this folder (v0.3.8 has no cores/amiga);\n"
+            "bootrom_pkg.vhd = host/bootrom_core_pkg.vhd (blob %s, T320 / #392: the core's boot ROM, Core program = Flash starts).\n"
+            "The A1200's pins.xdc already has the flash x1 / CONFIGRATE 16 setting and its top.v no TRNG. Nothing else differs from cores/amiga1200/mono/host.\n" % (TAG, SRC["cores/amiga1200/mono/host"], BOOT_BLOB))
     k = t.index("\nFiles:\n")                       # tools/check_large_copies.py: the file list is the last part of FROM
     t = t[:k] + note + t[k:]
     open(f, "w").write(t)
