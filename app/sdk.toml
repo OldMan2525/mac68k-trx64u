@@ -1,4 +1,4 @@
-# TOML B of the Macintosh SE core's app (the layout of cores/cpm/app/sdk.toml and cores/amiga1200/app/sdk.toml, TRX64U-MultiCore v0.3.10, SDK 0.9.0): what its own app is linked from. The app is built from the SDK
+# TOML B of the Macintosh SE core's app (the layout of cores/cpm/app/sdk.toml and cores/amiga1200/app/sdk.toml, TRX64U-MultiCore v0.4.0, SDK 0.10.0): what its own app is linked from. The app is built from the SDK
 # package alone (tools/sdk_core_app.sh, ci/trxapps.sh); nothing else is in its link: the base's archives, the sources the base compiles for the core, the libraries named below and the blocks its TOML A
 # names. The base's own tools read the same file: tools/app_build.py (the link), tools/libtab.py (the library table), tools/cor_pack.py --sizes (the heap figures), tools/core_toml.py (desc_record).
 [app]

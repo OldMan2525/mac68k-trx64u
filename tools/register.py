@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Applies the registration of the Macintosh SE core to a TRX64U-MultiCore v0.3.10 checkout (tag v0.3.10, 2395b4d8).
+"""Applies the registration of the Macintosh SE core to a TRX64U-MultiCore v0.4.0 checkout (tag v0.4.0, bc311c3b).
 
   python3 cores/macse/tools/register.py [--root <checkout>]
 
   tools/check_core_id.py   the pair se_regs.v / macse.cc: the identity the core answers must be the one the app names
   host/layers.txt          every tracked file of cores/ is in exactly one section (ci/layers_check.sh); a large core is in ignore:
-v0.3.10 keeps the released cores in repositories of their own, so the 0.3.5 edits of tools/release_notes_mc.py, tests/rtl_check/test_rtl_check.py and
+MultiCore since v0.3.10 keeps the released cores in repositories of their own, so the 0.3.5 edits of tools/release_notes_mc.py, tests/rtl_check/test_rtl_check.py and
 tools/core_logos/build.py have no place there any more; the register map check itself is scripts/s10.sh test (tools/rtl_check.py on this core).
 
 Each edit is matched exactly once; an edit whose new text is already there is skipped, so a second run changes nothing.
@@ -26,7 +26,7 @@ def main():
     ap.add_argument("--root", default=os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")))
     a = ap.parse_args()
     if not os.path.isfile(os.path.join(a.root, "release", "external_cores.txt")):
-        sys.exit("register: %s is no MultiCore 0.3.10 tree (release/external_cores.txt missing)" % a.root)
+        sys.exit("register: %s is no MultiCore 0.4.0 tree (release/external_cores.txt missing)" % a.root)
     texts, rc = {}, 0
     for f, old, new in EDITS:
         t = texts.get(f) or open(os.path.join(a.root, f), encoding="utf-8").read()

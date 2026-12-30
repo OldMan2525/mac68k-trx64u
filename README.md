@@ -9,8 +9,8 @@ model SE, and this repo holds the TRX64U glue. See [CREDITS.md](CREDITS.md).
 
 ## Status
 
-**Experimental, but in daily use.** Core id `macse`. Release v0.3.10 is built on and for the TRX64U-MultiCore **0.3.10** host
-(use v0.3.5 with host 0.3.5). Tested on a C64 Ultimate with System 6.0.5 to 6.0.8.
+**Experimental, but in daily use.** Core id `macse`. Release v0.4.0 is built on and for the TRX64U-MultiCore **0.4.0** host
+(use v0.3.5 with host 0.3.5). Tested on a C64 Ultimate (XC7A50T) with System 6.0.5 to 6.0.8. The XC7A100T file has not been tested on hardware yet.
 
 What works:
 - **Basics:** chime, boot to the Finder, full 68000 speed (7.8336 MHz), and 1 MB or 4 MB of RAM.
@@ -34,8 +34,8 @@ of the screen with the overlay on helps a lot. Please report bugs in [Issues](..
 
 ## Install
 
-1. Download `macse.cor` from the [latest release](../../releases/latest/download/macse.cor).
-2. Copy it to the cores folder of the host.
+1. Download the file for your FPGA from the [latest release](../../releases/latest): `macse.cor` for the XC7A50T (C64 Ultimate), `macse_100T.cor` for the XC7A100T. The host refuses the other one.
+2. Copy it to the cores folder of the host as `macse.cor`.
 
 ## Files you must supply
 
@@ -62,7 +62,7 @@ PRAM is saved next to the settings (`macse.pram`) and restored at start-up. To r
 
 ## Build
 
-The core is built inside a TRX64U-MultiCore v0.3.10 tree (`cores/macse/`, with its own app), not on its own. See
+The core is built inside a TRX64U-MultiCore v0.4.0 tree (`cores/macse/`, with its own app), not on its own. See
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 | Core | Host |
@@ -70,6 +70,7 @@ The core is built inside a TRX64U-MultiCore v0.3.10 tree (`cores/macse/`, with i
 | v0.2.1 | 0.2.0 / 0.2.1 (also runs under host app 0.3.0) |
 | v0.3.5 | 0.3.5 |
 | v0.3.10 | 0.3.10 |
+| v0.4.0 | 0.4.0 (first file for the XC7A100T) |
 
 ## Licence
 

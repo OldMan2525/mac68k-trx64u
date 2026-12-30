@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# S10 App registration for the Macintosh SE core on TRX64U-MultiCore v0.3.10 (the app is cores/macse/app, installed by s8.sh install; nothing is registered in coreapp/ any more, D24).
+# S10 App registration for the Macintosh SE core on TRX64U-MultiCore v0.4.0 (the app is cores/macse/app, installed by s8.sh install; nothing is registered in coreapp/ any more, D24).
 #   bash ~/mac-plan/scripts/s10.sh register   cores/macse/tools/register.py in the TRX tree (tools/check_core_id.py, host/layers.txt; idempotent), ONE commit
 #   bash ~/mac-plan/scripts/s10.sh test       the checks (toml_a_list, rtl_check, check_core_id, core_toml, large copies, layers) and CA_GROUP=macse tests/coreapp/run.sh (about 4 minutes)
-#   bash ~/mac-plan/scripts/s10.sh build      prints the build command (scripts/v0310.sh)
-# Idempotent. Needs: build-essential, python3, git. The tree is ~/trx-macse-0310, branch macse-0.3.10 (scripts/v0310.sh tree makes it).
+#   bash ~/mac-plan/scripts/s10.sh build      prints the build command (scripts/v0400.sh)
+# Idempotent. Needs: build-essential, python3, git. The tree is ~/trx-macse-040, branch macse-0.4.0 (scripts/v0400.sh tree makes it).
 set -euo pipefail
-TRX=${TRX:-$HOME/trx-macse-0310}
-BR=${BR:-macse-0.3.10}
+TRX=${TRX:-$HOME/trx-macse-040}
+BR=${BR:-macse-0.4.0}
 fatal() { echo "FATAL: $*"; exit 1; }
 
 need() {
@@ -42,6 +42,6 @@ case "${1:-}" in
   build)
     need
     echo "No Vivado running? docker ps --format '{{.Image}} {{.Status}}' | grep vivado || echo 'no Vivado running'"
-    echo "bash $(dirname "$0")/v0310.sh build && bash $(dirname "$0")/v0310.sh pack" ;;
+    echo "bash $(dirname "$0")/v0400.sh build && bash $(dirname "$0")/v0400.sh pack" ;;
   *) echo "usage: s10.sh register|test|build"; exit 1 ;;
 esac

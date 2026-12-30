@@ -39,8 +39,7 @@ static void pl_lock(void) {}
 static void pl_unlock(void) {}
 static bool pl_ui(void) { return g_ui; }
 static void pl_sleep(int);
-static int pl_entropy(uint8_t *o, int n) { for (int i = 0; i < n && i < 12; i++) o[i] = (uint8_t)(i * 5 + 1); return n < 12 ? n : 12; }
-static const UiAppPlatform PLAT = { pl_lock, pl_unlock, pl_ui, pl_sleep, pl_entropy };
+static const UiAppPlatform PLAT = { pl_lock, pl_unlock, pl_ui, pl_sleep };
 static void pump() { bool was = g_ui; g_ui = true; uiapp_pass(false); g_ui = was; }
 static void pl_sleep(int) { pump(); }
 static bool env_open(void *) { return g_open; }
