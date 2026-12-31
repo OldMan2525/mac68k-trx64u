@@ -10,7 +10,7 @@ model SE, and this repo holds the TRX64U glue. See [CREDITS.md](CREDITS.md).
 ## Status
 
 **Experimental, but in daily use.** Core id `macse`. Release v0.4.0 is built on and for the TRX64U-MultiCore **0.4.0** host
-(use v0.3.5 with host 0.3.5). Tested on a C64 Ultimate (XC7A50T) with System 6.0.5 to 6.0.8. The XC7A100T file has not been tested on hardware yet.
+(use v0.3.5 with host 0.3.5). Tested on a C64 Ultimate (XC7A50T) with System 6.0.5 to 6.0.8. The XC7A100T file runs on real hardware too (2026-12-31), the same as the other one.
 
 What works:
 - **Basics:** chime, boot to the Finder, full 68000 speed (7.8336 MHz), and 1 MB or 4 MB of RAM.
